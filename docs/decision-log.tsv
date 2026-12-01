@@ -4,3 +4,4 @@ timestamp	phase	decision	why	evidence	result
 2026-12-01T01:09:18Z	plan	plan accepted as written (20 tasks, 4 foundation)	architect self-critiqued once	docs/plan.md	ok
 2026-12-01T01:25:07Z	gate	T01 merged after code+security review (comment verdicts; self-approval blocked by GitHub); fixed host-override guard bypass	PR #3	ok
 2026-12-01T01:42:01Z	gate	T02 merged after fix round 1 (seeded-run delete bypass, found by both reviewers)	PR #4	ok
+2026-12-01T01:49:58Z	gate	T03 merged; nits for T05: refine templateSpecSchema (contradiction doc order), assert outdated doc text, drop corpus cache	PR #5	ok
