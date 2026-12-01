@@ -1,10 +1,14 @@
 import type { RunListRow } from "@orchestrator/engine";
+import Link from "next/link";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { RunStatusPill } from "@/components/ui/status-pill";
 import { EmptyState } from "@/components/ui/states";
 
 export function formatWallTime(startedAt: Date, endedAt: Date | null, now: Date): string {
-  const seconds = Math.max(0, Math.round(((endedAt ?? now).getTime() - startedAt.getTime()) / 1000));
+  const seconds = Math.max(
+    0,
+    Math.round(((endedAt ?? now).getTime() - startedAt.getTime()) / 1000),
+  );
   if (seconds < 60) return `${seconds}s`;
   return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, "0")}s`;
 }
@@ -23,7 +27,16 @@ export function RunList({ runs, now }: { runs: readonly RunListRow[]; now: Date 
     );
   }
   const columns: Column<RunListRow>[] = [
-    { key: "template", header: "Template", cell: (r) => r.template, rowHeader: true },
+    {
+      key: "template",
+      header: "Template",
+      cell: (r) => (
+        <Link href={`/runs/${r.id}`} className="text-accent underline">
+          {r.template}
+        </Link>
+      ),
+      rowHeader: true,
+    },
     {
       key: "scenario",
       header: "Scenario",
@@ -33,7 +46,11 @@ export function RunList({ runs, now }: { runs: readonly RunListRow[]; now: Date 
     {
       key: "started",
       header: "Started",
-      cell: (r) => <span className="font-mono tabular-nums">{r.startedAt.toISOString().slice(0, 19).replace("T", " ")}</span>,
+      cell: (r) => (
+        <span className="font-mono tabular-nums">
+          {r.startedAt.toISOString().slice(0, 19).replace("T", " ")}
+        </span>
+      ),
     },
     {
       key: "wall",
@@ -41,7 +58,12 @@ export function RunList({ runs, now }: { runs: readonly RunListRow[]; now: Date 
       numeric: true,
       cell: (r) => formatWallTime(r.startedAt, r.endedAt, now),
     },
-    { key: "tokens", header: "Tokens", numeric: true, cell: (r) => r.tokensUsed.toLocaleString("en-US") },
+    {
+      key: "tokens",
+      header: "Tokens",
+      numeric: true,
+      cell: (r) => r.tokensUsed.toLocaleString("en-US"),
+    },
     { key: "cost", header: "Cost", numeric: true, cell: (r) => formatCost(r.estCostUsd) },
   ];
   return (

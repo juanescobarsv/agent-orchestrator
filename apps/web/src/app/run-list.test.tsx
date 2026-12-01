@@ -26,6 +26,23 @@ describe("RunList", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 
+  it("links each run to its detail page", () => {
+    render(
+      <RunList
+        runs={[row({}), row({ id: "run-2", template: "vendor-audit" })]}
+        now={new Date("2026-01-01T00:00:00Z")}
+      />,
+    );
+    expect(within(screen.getByTestId("run-row-run-1")).getByRole("link")).toHaveAttribute(
+      "href",
+      "/runs/run-1",
+    );
+    expect(within(screen.getByTestId("run-row-run-2")).getByRole("link")).toHaveAttribute(
+      "href",
+      "/runs/run-2",
+    );
+  });
+
   it("shows one row per run with the listed columns", () => {
     render(
       <RunList
