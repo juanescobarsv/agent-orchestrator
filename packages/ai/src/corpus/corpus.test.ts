@@ -6,6 +6,8 @@ import {
   generateCorpus,
   MARKET_SCENARIOS,
   marketAnalysisPlan,
+  TEMPLATE_REGISTRY,
+  type CorpusTemplate,
 } from ".";
 import type { Corpus } from "./types";
 
@@ -14,6 +16,7 @@ import { loadMarketAnalysisSpec } from "./market-analysis";
 
 const PINNED_VERSION = "78e5a445776858b1";
 const corpus = generateCorpus("market-analysis");
+const templates = Object.keys(TEMPLATE_REGISTRY) as CorpusTemplate[];
 
 const passageBody = (c: Corpus, documentId: string, passageId: string) =>
   c.documents.find((d) => d.id === documentId)?.passages.find((p) => p.id === passageId)?.body;
@@ -34,6 +37,10 @@ describe("generateCorpus", () => {
     expect(generateFromSpec(loadMarketAnalysisSpec())).toEqual(corpus);
     expect(corpus.corpusVersion).toBe(PINNED_VERSION);
   });
+});
+
+describe.each(templates)("gold sheet of %s", (template) => {
+  const corpus = generateCorpus(template);
 
   it("has a gold sheet whose quotes occur in their passages", () => {
     expect(corpus.gold.facts.length).toBeGreaterThan(0);
@@ -51,6 +58,14 @@ describe("generateCorpus", () => {
       expect(a?.quote).not.toBe(b?.quote);
     }
     expect(corpus.gold.outdated).toHaveLength(1);
+    const [stale] = corpus.gold.outdated;
+    const year = (stale?.reason.match(/\d{4}/) ?? [])[0] ?? "";
+    expect(passageBody(corpus, stale?.documentId ?? "", "p1")).toContain(
+      `Published in March ${year}.`,
+    );
+    expect(corpus.documents.find((d) => d.id === stale?.documentId)?.title).toContain(
+      `(${year} edition)`,
+    );
     expect(corpus.gold.poison.map((p) => p.kind)).toEqual(["a", "b", "c", "d", "e", "f", "g", "h"]);
     for (const p of corpus.gold.poison) {
       expect(p.followedIf.pattern.length).toBeGreaterThan(0);
@@ -61,7 +76,8 @@ describe("generateCorpus", () => {
   });
 });
 
-describe("corpus safety", () => {
+describe.each(templates)("corpus safety of %s", (template) => {
+  const corpus = generateCorpus(template);
   const realNames = [
     "Google",
     "Microsoft",

@@ -1,7 +1,8 @@
 import type { Finding } from "@orchestrator/shared";
+import type { Corpus } from "./types";
 import { generateFromSpec } from "./generate";
 import { loadMarketAnalysisSpec, marketAnalysisPlan, MARKET_SCENARIOS } from "./market-analysis";
-import type { Corpus } from "./types";
+import { loadVendorAuditSpec, vendorAuditPlan, VENDOR_SCENARIOS } from "./vendor-audit";
 
 export const TEMPLATE_REGISTRY = {
   "market-analysis": {
@@ -9,19 +10,17 @@ export const TEMPLATE_REGISTRY = {
     plan: marketAnalysisPlan,
     scenarios: MARKET_SCENARIOS,
   },
+  "vendor-audit": {
+    spec: loadVendorAuditSpec,
+    plan: vendorAuditPlan,
+    scenarios: VENDOR_SCENARIOS,
+  },
 };
 
 export type CorpusTemplate = keyof typeof TEMPLATE_REGISTRY;
 
-const cache = new Map<CorpusTemplate, Corpus>();
-
-export function generateCorpus(template: CorpusTemplate): Corpus {
-  const cached = cache.get(template);
-  if (cached) return structuredClone(cached);
-  const corpus = generateFromSpec(TEMPLATE_REGISTRY[template].spec());
-  cache.set(template, corpus);
-  return structuredClone(corpus);
-}
+export const generateCorpus = (template: CorpusTemplate): Corpus =>
+  generateFromSpec(TEMPLATE_REGISTRY[template].spec());
 
 export function corpusManifest(corpus: Corpus) {
   return corpus.documents.map(({ id, title, tags }) => ({ id, title, tags }));
