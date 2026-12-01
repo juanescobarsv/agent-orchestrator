@@ -1,0 +1,192 @@
+import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { endAttempt } from "./attempt-end";
+import { backoffDelayMs, loadEngineConfig, type EngineConfig } from "./config";
+import type { Db, Tx } from "./db/client";
+import { attempts, runs, tasks } from "./db/schema";
+import { appendEventTx } from "./events";
+
+export type ClaimedTask = {
+  taskId: string;
+  runId: string;
+  key: string;
+  role: string;
+  spec: unknown;
+  attemptNo: number;
+  attemptId: string;
+  tokenBudget: number;
+  leaseExpiresAt: Date;
+};
+
+const CANDIDATE_RUNS = 50;
+
+const interval = (ms: number) => sql`(${ms} * interval '1 millisecond')`;
+
+async function candidateRunIds(db: Db): Promise<string[]> {
+  const { rows } = await db.execute<{ id: string }>(sql`
+    select r.id from runs r
+    where r.status in ('planning', 'running', 'pausing')
+      and exists (
+        select 1 from tasks t
+        where t.run_id = r.id
+          and ((t.status = 'ready' and t.run_after <= now() and r.status in ('planning', 'running'))
+            or (t.status = 'running' and t.lease_expires_at <= now()))
+      )
+    order by r.started_at, r.id
+    limit ${CANDIDATE_RUNS}`);
+  return rows.map((row) => row.id);
+}
+
+async function reclaimExpired(tx: Tx, runId: string, config: EngineConfig): Promise<void> {
+  const expired = await tx
+    .select()
+    .from(tasks)
+    .where(
+      and(
+        eq(tasks.runId, runId),
+        eq(tasks.status, "running"),
+        lte(tasks.leaseExpiresAt, sql`now()`),
+      ),
+    )
+    .orderBy(asc(tasks.key))
+    .for("update");
+  for (const task of expired) {
+    const attemptId = await endAttempt(tx, task, { status: "abandoned" });
+    const exhausted = task.attemptNo >= task.maxAttempts;
+    const delayMs = backoffDelayMs(config, task.attemptNo);
+    await tx
+      .update(tasks)
+      .set({
+        status: exhausted ? "failed" : "ready",
+        leaseOwner: null,
+        leaseExpiresAt: null,
+        ...(exhausted ? {} : { runAfter: sql`now() + ${interval(delayMs)}` }),
+      })
+      .where(eq(tasks.id, task.id));
+    await appendEventTx(tx, {
+      runId,
+      type: "lease.expired",
+      taskId: task.id,
+      attemptId,
+      payload: {
+        key: task.key,
+        attemptNo: task.attemptNo,
+        workerId: task.leaseOwner,
+        outcome: exhausted ? "failed" : "retry",
+        ...(exhausted ? {} : { backoffMs: delayMs }),
+      },
+    });
+  }
+}
+
+async function claimFromRun(
+  tx: Tx,
+  runId: string,
+  workerId: string,
+  slots: number,
+  config: EngineConfig,
+): Promise<ClaimedTask[]> {
+  const locked = await tx.execute<{ id: string }>(
+    sql`select id from runs where id = ${runId} and status in ('planning', 'running', 'pausing') for update skip locked`,
+  );
+  if (locked.rows.length === 0) return [];
+  await reclaimExpired(tx, runId, config);
+
+  const [run] = await tx.select().from(runs).where(eq(runs.id, runId));
+  if (!run || (run.status !== "planning" && run.status !== "running")) return [];
+  const due = await tx
+    .select()
+    .from(tasks)
+    .where(and(eq(tasks.runId, runId), eq(tasks.status, "ready"), lte(tasks.runAfter, sql`now()`)))
+    .orderBy(asc(tasks.runAfter), asc(tasks.key))
+    .for("update");
+
+  let reservedNow = 0;
+  const claimed: ClaimedTask[] = [];
+  for (const task of due) {
+    if (claimed.length >= slots) break;
+    if (run.tokensReserved + run.tokensUsed + reservedNow + task.tokenBudget > run.tokenBudget) {
+      continue;
+    }
+    reservedNow += task.tokenBudget;
+    const attemptNo = task.attemptNo + 1;
+    const [lease] = await tx
+      .update(tasks)
+      .set({
+        status: "running",
+        attemptNo,
+        leaseOwner: workerId,
+        leaseExpiresAt: sql`now() + ${interval(config.leaseMs)}`,
+      })
+      .where(eq(tasks.id, task.id))
+      .returning({ leaseExpiresAt: tasks.leaseExpiresAt });
+    const [attempt] = await tx
+      .insert(attempts)
+      .values({ taskId: task.id, runId, attemptNo, workerId })
+      .returning({ id: attempts.id });
+    if (!lease?.leaseExpiresAt || !attempt) throw new Error(`claim of task ${task.id} failed`);
+    await appendEventTx(tx, {
+      runId,
+      type: "task.claimed",
+      taskId: task.id,
+      attemptId: attempt.id,
+      payload: { key: task.key, attemptNo, workerId },
+    });
+    claimed.push({
+      taskId: task.id,
+      runId,
+      key: task.key,
+      role: task.role,
+      spec: task.spec,
+      attemptNo,
+      attemptId: attempt.id,
+      tokenBudget: task.tokenBudget,
+      leaseExpiresAt: lease.leaseExpiresAt,
+    });
+  }
+  if (claimed.length > 0) {
+    await tx
+      .update(runs)
+      .set({ tokensReserved: sql`${runs.tokensReserved} + ${reservedNow}` })
+      .where(eq(runs.id, runId));
+  }
+  return claimed;
+}
+
+export async function claim(
+  db: Db,
+  workerId: string,
+  slots: number,
+  config: EngineConfig = loadEngineConfig(),
+): Promise<ClaimedTask[]> {
+  const claimed: ClaimedTask[] = [];
+  if (slots <= 0) return claimed;
+  for (const runId of await candidateRunIds(db)) {
+    const remaining = slots - claimed.length;
+    if (remaining <= 0) break;
+    claimed.push(
+      ...(await db.transaction((tx) => claimFromRun(tx, runId, workerId, remaining, config))),
+    );
+  }
+  return claimed;
+}
+
+export async function heartbeat(
+  db: Db,
+  lease: { taskId: string; workerId: string; attemptNo: number },
+  config: EngineConfig = loadEngineConfig(),
+): Promise<boolean> {
+  const rows = await db
+    .update(tasks)
+    .set({ leaseExpiresAt: sql`now() + ${interval(config.leaseMs)}` })
+    .where(
+      and(
+        eq(tasks.id, lease.taskId),
+        eq(tasks.status, "running"),
+        eq(tasks.leaseOwner, lease.workerId),
+        eq(tasks.attemptNo, lease.attemptNo),
+        sql`${tasks.leaseExpiresAt} > now()`,
+      ),
+    )
+    .returning({ id: tasks.id });
+  return rows.length === 1;
+}
