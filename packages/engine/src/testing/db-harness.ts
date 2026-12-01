@@ -36,6 +36,23 @@ async function adminQuery(testUrl: string, statement: string): Promise<void> {
   }
 }
 
+/**
+ * pg-pool resolves `end()` before its sockets have closed. A `drop database ... with (force)`
+ * issued in that gap kills the backend of a client that is still ending, and that client
+ * emits an error nobody listens to. The returned function ends the pool and waits for every
+ * client it ever opened to finish closing.
+ */
+export function endPoolWhenClosed(pool: Pool): () => Promise<void> {
+  const closed: Promise<void>[] = [];
+  pool.on("connect", (client) => {
+    closed.push(new Promise((resolve) => client.once("end", resolve)));
+  });
+  return async () => {
+    await pool.end();
+    await Promise.all(closed);
+  };
+}
+
 export async function buildTemplate(testUrl: string): Promise<string> {
   assertLocalDatabaseUrl(testUrl);
   const name = `ao_template_${process.pid}_${Date.now()}`;
@@ -68,12 +85,13 @@ export async function createTestDatabase(opts: { max?: number } = {}): Promise<T
   await adminQuery(testUrl, `create database ${ident(name)} template ${ident(template)}`);
   const url = withDatabase(testUrl, name);
   const handle = createDb(url, { max: opts.max ?? 10 });
+  const endPool = endPoolWhenClosed(handle.pool);
   return {
     ...handle,
     name,
     url,
     close: async () => {
-      await handle.pool.end();
+      await endPool();
       await dropDatabase(testUrl, name);
     },
   };

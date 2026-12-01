@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { assertLocalDatabaseUrl, createTestDatabase } from "./db-harness";
+import { Pool } from "pg";
+import { assertLocalDatabaseUrl, createTestDatabase, endPoolWhenClosed } from "./db-harness";
 import { runMigrations } from "../db/migrate";
 
 const hasDb = Boolean(process.env.DATABASE_URL_TEST);
@@ -56,5 +57,21 @@ describe.skipIf(!hasDb)("test databases", () => {
     } finally {
       await t.close();
     }
+  });
+
+  it("endPoolWhenClosed resolves only after every pooled client has closed", async () => {
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL_TEST, max: 8 });
+    const closed: boolean[] = [];
+    pool.on("connect", (client) => {
+      const i = closed.push(false) - 1;
+      client.once("end", () => {
+        closed[i] = true;
+      });
+    });
+    const end = endPoolWhenClosed(pool);
+    await Promise.all(Array.from({ length: 8 }, () => pool.query("select pg_sleep(0.01)")));
+    await end();
+    expect(closed).toHaveLength(8);
+    expect(closed.every(Boolean)).toBe(true);
   });
 });

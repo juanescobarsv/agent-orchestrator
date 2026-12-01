@@ -282,6 +282,21 @@ Analysis payloads have no provenance field, so only the schema check and invalid
 `taskInputHash` and `auditInputHashes` take `promptVersionOf(role)` because `engine` cannot import `ai`. Executors call the same function the audit uses, so the two cannot drift.
 Reference DAGs for the edit tests are a JSON fixture in `engine/src/testing`; a worker test fails when it differs from the plans in `ai`.
 
+## ADR-186 Test harness helpers live behind the `@orchestrator/engine/testing` subpath
+
+The worker tests need `checkInvariants`, the scenario runner, the DAG fixtures and the database harness. `apps/worker` cannot import engine sources (tsconfig `rootDir`), so `engine/package.json` exports `./testing` (`src/testing/index.ts`).
+The first version re-exported them from the engine index; `next build` then bundled `db-harness` and `migrate.js` (which reads `../../drizzle`) into the web app and failed. The main index stays free of test code.
+T19 reuses `checkInvariants` for the seeded runs.
+
+## ADR-187 Real processes run a fake-provider crash worker
+
+`AI_PROVIDER=fake` is refused by `main.ts`, so `apps/worker/src/testing/crash-worker.ts` is the process entry. It runs `runWorker` with a fake provider wrapped in `withFaults` and `completeStructured`, and kills itself with SIGKILL at a configured point: during the provider call, after the provider, after the commit, or in the commit after dropping its database connections (`pg_terminate_backend`; the case fails when no backend was dropped).
+In case (d) the worker dies right after the drop, so the server-side rollback is what the test checks. A worker that survives a dropped connection is not covered.
+
+## ADR-188 Failure suites use shortened leases and per-test databases
+
+Workers run with `LEASE_MS=1500`, `HEARTBEAT_MS=300`, `POLL_MS=50` and a 100 ms retry backoff. Each case clones the migrated template into its own database. Seeded kill points use mulberry32 over `20260201 + index`; `FAILURE_RANDOM_RUNS` (default 50 per template) sets the count. The full worker suite took 84 s locally.
+
 ## ADR-176 Live feed is a cursor poll, not a stream
 
 `GET /api/runs/[id]/live?after=<seq>` returns at most 500 events (type, task key, time; no payload) and the snapshot only when there are new events. The client polls every 400 ms until a terminal status. Streams were rejected because serverless functions cannot hold them.
