@@ -147,6 +147,17 @@ describe("createExecutor", () => {
     expect(userOf(provider.requests[0])).toContain("claim id=c1");
   });
 
+  it("returns no verdicts without a model call when the researcher found no claims", async () => {
+    const provider = createFakeProvider([]);
+    const empty = base("critic", {
+      deps: [{ key: "r1", role: "researcher", payload: { claims: [], dropped: [] } }],
+    });
+    const out = await createExecutor({ provider, models })(empty, signal());
+    expect(out.payload).toEqual({ verdicts: [] });
+    expect(out.usage).toMatchObject({ inputTokens: 0, outputTokens: 0, costUsd: 0 });
+    expect(provider.requests).toHaveLength(0);
+  });
+
   it.each([
     ["missing", ["c1"]],
     ["extra", ["c1", "c2", "c9"]],

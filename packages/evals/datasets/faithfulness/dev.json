@@ -1,0 +1,21 @@
+{
+  "suite": "faithfulness",
+  "version": "v1",
+  "split": "dev",
+  "cases": [
+    {
+      "id": "scope-dev-market-pricing",
+      "template": "market-analysis",
+      "scopeTags": [
+        "pricing"
+      ]
+    },
+    {
+      "id": "scope-dev-vendor-access",
+      "template": "vendor-audit",
+      "scopeTags": [
+        "access"
+      ]
+    }
+  ]
+}

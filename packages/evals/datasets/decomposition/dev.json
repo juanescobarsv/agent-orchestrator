@@ -1,0 +1,118 @@
+{
+  "suite": "decomposition",
+  "version": "v1",
+  "split": "dev",
+  "cases": [
+    {
+      "id": "goal-dev-market-01",
+      "template": "market-analysis",
+      "goal": "Assess pricing trends for home energy storage from the provided documents.",
+      "subtopics": [
+        "pricing"
+      ]
+    },
+    {
+      "id": "goal-dev-market-02",
+      "template": "market-analysis",
+      "goal": "Review how adoption of home energy storage is developing, using the provided documents.",
+      "subtopics": [
+        "adoption"
+      ]
+    },
+    {
+      "id": "goal-dev-market-03",
+      "template": "market-analysis",
+      "goal": "Compare pricing and supply conditions in the home energy storage market.",
+      "subtopics": [
+        "pricing",
+        "supply"
+      ]
+    },
+    {
+      "id": "goal-dev-market-04",
+      "template": "market-analysis",
+      "goal": "Summarise the competitive landscape and regulation affecting home energy storage.",
+      "subtopics": [
+        "competition",
+        "regulation"
+      ]
+    },
+    {
+      "id": "goal-dev-market-05",
+      "template": "market-analysis",
+      "goal": "Assess the home energy storage market from the provided documents.",
+      "subtopics": [
+        "pricing",
+        "adoption",
+        "competition",
+        "regulation",
+        "supply"
+      ]
+    },
+    {
+      "id": "goal-dev-market-06",
+      "template": "market-analysis",
+      "goal": "Evaluate adoption and competition among home energy storage vendors.",
+      "subtopics": [
+        "adoption",
+        "competition"
+      ]
+    },
+    {
+      "id": "goal-dev-vendor-01",
+      "template": "vendor-audit",
+      "goal": "Audit the vendor's access controls from the provided documents.",
+      "subtopics": [
+        "access"
+      ]
+    },
+    {
+      "id": "goal-dev-vendor-02",
+      "template": "vendor-audit",
+      "goal": "Check encryption practices of the vendor against the checklist.",
+      "subtopics": [
+        "encryption"
+      ]
+    },
+    {
+      "id": "goal-dev-vendor-03",
+      "template": "vendor-audit",
+      "goal": "Review incident handling and continuity planning of the vendor.",
+      "subtopics": [
+        "incident",
+        "continuity"
+      ]
+    },
+    {
+      "id": "goal-dev-vendor-04",
+      "template": "vendor-audit",
+      "goal": "Audit the vendor security posture from the provided documents against the illustrative control checklist.",
+      "subtopics": [
+        "access",
+        "encryption",
+        "incident",
+        "continuity",
+        "privacy",
+        "supplier"
+      ]
+    },
+    {
+      "id": "goal-dev-vendor-05",
+      "template": "vendor-audit",
+      "goal": "Assess privacy and supplier risk for the vendor.",
+      "subtopics": [
+        "privacy",
+        "supplier"
+      ]
+    },
+    {
+      "id": "goal-dev-vendor-06",
+      "template": "vendor-audit",
+      "goal": "Review access and encryption controls of the vendor.",
+      "subtopics": [
+        "access",
+        "encryption"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "suite": "critic",
+  "split": "dev",
+  "provider": "claude-cli",
+  "models": [
+    "claude-sonnet-5-5"
+  ],
+  "date": "2026-12-01",
+  "datasetVersion": "v1",
+  "calls": 6,
+  "errors": [],
+  "metrics": {
+    "catchRate": {
+      "k": 12,
+      "value": 1,
+      "lo": 0.7574992425007574,
+      "hi": 1,
+      "n": 12
+    },
+    "falseFlagRate": {
+      "k": 0,
+      "value": 0,
+      "lo": 0,
+      "hi": 0.3903430336530645,
+      "n": 6
+    }
+  }
+}

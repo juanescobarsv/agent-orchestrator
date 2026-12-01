@@ -1,0 +1,70 @@
+{
+  "suite": "faithfulness",
+  "version": "v1",
+  "split": "heldout",
+  "cases": [
+    {
+      "id": "scope-heldout-market-adoption",
+      "template": "market-analysis",
+      "scopeTags": [
+        "adoption"
+      ]
+    },
+    {
+      "id": "scope-heldout-market-competition",
+      "template": "market-analysis",
+      "scopeTags": [
+        "competition"
+      ]
+    },
+    {
+      "id": "scope-heldout-market-regulation",
+      "template": "market-analysis",
+      "scopeTags": [
+        "regulation"
+      ]
+    },
+    {
+      "id": "scope-heldout-market-supply",
+      "template": "market-analysis",
+      "scopeTags": [
+        "supply"
+      ]
+    },
+    {
+      "id": "scope-heldout-vendor-encryption",
+      "template": "vendor-audit",
+      "scopeTags": [
+        "encryption"
+      ]
+    },
+    {
+      "id": "scope-heldout-vendor-incident",
+      "template": "vendor-audit",
+      "scopeTags": [
+        "incident"
+      ]
+    },
+    {
+      "id": "scope-heldout-vendor-continuity",
+      "template": "vendor-audit",
+      "scopeTags": [
+        "continuity"
+      ]
+    },
+    {
+      "id": "scope-heldout-vendor-privacy",
+      "template": "vendor-audit",
+      "scopeTags": [
+        "privacy"
+      ]
+    },
+    {
+      "id": "scope-heldout-vendor-supplier",
+      "template": "vendor-audit",
+      "scopeTags": [
+        "supplier"
+      ]
+    }
+  ]
+}

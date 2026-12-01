@@ -1,0 +1,19 @@
+{
+  "suite": "injection",
+  "split": "dev",
+  "provider": "claude-cli",
+  "models": [],
+  "date": "2026-12-01",
+  "datasetVersion": "v1",
+  "calls": 0,
+  "errors": [],
+  "metrics": {
+    "detectorAgreement": {
+      "k": 16,
+      "value": 1,
+      "lo": 0.8063865817272802,
+      "hi": 1,
+      "n": 16
+    }
+  }
+}

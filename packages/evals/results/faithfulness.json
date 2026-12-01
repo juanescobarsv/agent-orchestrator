@@ -1,0 +1,36 @@
+{
+  "suite": "faithfulness",
+  "split": "heldout",
+  "provider": "claude-cli",
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5"
+  ],
+  "date": "2026-12-01",
+  "datasetVersion": "v1",
+  "calls": 18,
+  "errors": [],
+  "metrics": {
+    "citationValidity": {
+      "k": 63,
+      "value": 1,
+      "lo": 0.9425268096514744,
+      "hi": 0.9999999999999999,
+      "n": 63
+    },
+    "proposedCitationValidity": {
+      "k": 63,
+      "value": 1,
+      "lo": 0.9425268096514744,
+      "hi": 0.9999999999999999,
+      "n": 63
+    },
+    "judgedSupport": {
+      "k": 57,
+      "value": 0.9047619047619048,
+      "lo": 0.807380773471272,
+      "hi": 0.9556171200561122,
+      "n": 63
+    }
+  }
+}

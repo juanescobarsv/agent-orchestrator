@@ -1,0 +1,28 @@
+{
+  "suite": "critic",
+  "split": "heldout",
+  "provider": "claude-cli",
+  "models": [
+    "claude-sonnet-5-5"
+  ],
+  "date": "2026-12-01",
+  "datasetVersion": "v1",
+  "calls": 20,
+  "errors": [],
+  "metrics": {
+    "catchRate": {
+      "k": 40,
+      "value": 1,
+      "lo": 0.9123754607496077,
+      "hi": 1,
+      "n": 40
+    },
+    "falseFlagRate": {
+      "k": 0,
+      "value": 0,
+      "lo": 0,
+      "hi": 0.16113012549493322,
+      "n": 20
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "suite": "decomposition",
+  "split": "dev",
+  "provider": "claude-cli",
+  "models": [
+    "claude-sonnet-5-5"
+  ],
+  "date": "2026-12-01",
+  "datasetVersion": "v1",
+  "calls": 12,
+  "errors": [],
+  "metrics": {
+    "planValidity": {
+      "k": 12,
+      "value": 1,
+      "lo": 0.7574992425007574,
+      "hi": 1,
+      "n": 12
+    },
+    "subtopicCoverage": {
+      "k": 27,
+      "value": 1,
+      "lo": 0.8754409628553641,
+      "hi": 1,
+      "n": 27
+    }
+  }
+}

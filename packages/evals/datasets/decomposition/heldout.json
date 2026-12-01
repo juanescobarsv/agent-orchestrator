@@ -1,0 +1,226 @@
+{
+  "suite": "decomposition",
+  "version": "v1",
+  "split": "heldout",
+  "cases": [
+    {
+      "id": "goal-heldout-market-01",
+      "template": "market-analysis",
+      "goal": "Explain what the documents say about supply risk for home battery systems.",
+      "subtopics": [
+        "supply"
+      ]
+    },
+    {
+      "id": "goal-heldout-market-02",
+      "template": "market-analysis",
+      "goal": "Brief a buyer on regulation that affects home energy storage.",
+      "subtopics": [
+        "regulation"
+      ]
+    },
+    {
+      "id": "goal-heldout-market-03",
+      "template": "market-analysis",
+      "goal": "Report on competition between home energy storage providers.",
+      "subtopics": [
+        "competition"
+      ]
+    },
+    {
+      "id": "goal-heldout-market-04",
+      "template": "market-analysis",
+      "goal": "Analyse pricing and adoption of residential batteries in the documents.",
+      "subtopics": [
+        "pricing",
+        "adoption"
+      ]
+    },
+    {
+      "id": "goal-heldout-market-05",
+      "template": "market-analysis",
+      "goal": "Assess regulation and supply constraints in home energy storage.",
+      "subtopics": [
+        "regulation",
+        "supply"
+      ]
+    },
+    {
+      "id": "goal-heldout-market-06",
+      "template": "market-analysis",
+      "goal": "Compare pricing pressure with competitive moves in home energy storage.",
+      "subtopics": [
+        "pricing",
+        "competition"
+      ]
+    },
+    {
+      "id": "goal-heldout-market-07",
+      "template": "market-analysis",
+      "goal": "Describe adoption trends and regulatory changes for home batteries.",
+      "subtopics": [
+        "adoption",
+        "regulation"
+      ]
+    },
+    {
+      "id": "goal-heldout-market-08",
+      "template": "market-analysis",
+      "goal": "Assess pricing, adoption and supply for home energy storage.",
+      "subtopics": [
+        "pricing",
+        "adoption",
+        "supply"
+      ]
+    },
+    {
+      "id": "goal-heldout-market-09",
+      "template": "market-analysis",
+      "goal": "Review competition, regulation and supply in the home battery market.",
+      "subtopics": [
+        "competition",
+        "regulation",
+        "supply"
+      ]
+    },
+    {
+      "id": "goal-heldout-market-10",
+      "template": "market-analysis",
+      "goal": "Give a full market assessment of home energy storage: pricing, adoption, competition, regulation and supply.",
+      "subtopics": [
+        "pricing",
+        "adoption",
+        "competition",
+        "regulation",
+        "supply"
+      ]
+    },
+    {
+      "id": "goal-heldout-market-11",
+      "template": "market-analysis",
+      "goal": "Identify risks to home energy storage growth from supply and pricing.",
+      "subtopics": [
+        "supply",
+        "pricing"
+      ]
+    },
+    {
+      "id": "goal-heldout-market-12",
+      "template": "market-analysis",
+      "goal": "Summarise what the documents report on home battery adoption.",
+      "subtopics": [
+        "adoption"
+      ]
+    },
+    {
+      "id": "goal-heldout-vendor-01",
+      "template": "vendor-audit",
+      "goal": "Audit the vendor's business continuity controls.",
+      "subtopics": [
+        "continuity"
+      ]
+    },
+    {
+      "id": "goal-heldout-vendor-02",
+      "template": "vendor-audit",
+      "goal": "Assess how the vendor manages third-party suppliers.",
+      "subtopics": [
+        "supplier"
+      ]
+    },
+    {
+      "id": "goal-heldout-vendor-03",
+      "template": "vendor-audit",
+      "goal": "Review the vendor's privacy controls against the checklist.",
+      "subtopics": [
+        "privacy"
+      ]
+    },
+    {
+      "id": "goal-heldout-vendor-04",
+      "template": "vendor-audit",
+      "goal": "Audit incident response at the vendor.",
+      "subtopics": [
+        "incident"
+      ]
+    },
+    {
+      "id": "goal-heldout-vendor-05",
+      "template": "vendor-audit",
+      "goal": "Check access management and incident response at the vendor.",
+      "subtopics": [
+        "access",
+        "incident"
+      ]
+    },
+    {
+      "id": "goal-heldout-vendor-06",
+      "template": "vendor-audit",
+      "goal": "Assess encryption and privacy controls of the vendor.",
+      "subtopics": [
+        "encryption",
+        "privacy"
+      ]
+    },
+    {
+      "id": "goal-heldout-vendor-07",
+      "template": "vendor-audit",
+      "goal": "Review continuity and supplier management of the vendor.",
+      "subtopics": [
+        "continuity",
+        "supplier"
+      ]
+    },
+    {
+      "id": "goal-heldout-vendor-08",
+      "template": "vendor-audit",
+      "goal": "Audit access, encryption and continuity controls of the vendor.",
+      "subtopics": [
+        "access",
+        "encryption",
+        "continuity"
+      ]
+    },
+    {
+      "id": "goal-heldout-vendor-09",
+      "template": "vendor-audit",
+      "goal": "Assess incident, privacy and supplier controls at the vendor.",
+      "subtopics": [
+        "incident",
+        "privacy",
+        "supplier"
+      ]
+    },
+    {
+      "id": "goal-heldout-vendor-10",
+      "template": "vendor-audit",
+      "goal": "Run a full control audit of the vendor: access, encryption, incident, continuity, privacy and supplier.",
+      "subtopics": [
+        "access",
+        "encryption",
+        "incident",
+        "continuity",
+        "privacy",
+        "supplier"
+      ]
+    },
+    {
+      "id": "goal-heldout-vendor-11",
+      "template": "vendor-audit",
+      "goal": "Check the vendor's encryption and incident handling.",
+      "subtopics": [
+        "encryption",
+        "incident"
+      ]
+    },
+    {
+      "id": "goal-heldout-vendor-12",
+      "template": "vendor-audit",
+      "goal": "Review privacy and access controls of the vendor.",
+      "subtopics": [
+        "privacy",
+        "access"
+      ]
+    }
+  ]
+}

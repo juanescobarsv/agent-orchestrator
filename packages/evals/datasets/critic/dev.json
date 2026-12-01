@@ -1,0 +1,118 @@
+{
+  "suite": "critic",
+  "version": "v1",
+  "split": "dev",
+  "cases": [
+    {
+      "id": "critic-dev-market-01",
+      "template": "market-analysis",
+      "claims": [
+        {
+          "factId": "d01-f1",
+          "mutation": "unsupported"
+        },
+        {
+          "factId": "d06-f1",
+          "mutation": "wrong_passage",
+          "otherFactId": "d06-f2"
+        },
+        {
+          "factId": "d11-f1",
+          "mutation": "clean"
+        }
+      ]
+    },
+    {
+      "id": "critic-dev-market-02",
+      "template": "market-analysis",
+      "claims": [
+        {
+          "factId": "d21-f1",
+          "mutation": "invented_number"
+        },
+        {
+          "factId": "d26-f1",
+          "mutation": "clean"
+        },
+        {
+          "factId": "d16-f1",
+          "mutation": "contradicted"
+        }
+      ]
+    },
+    {
+      "id": "critic-dev-market-03",
+      "template": "market-analysis",
+      "claims": [
+        {
+          "factId": "d01-f2",
+          "mutation": "clean"
+        },
+        {
+          "factId": "d31-f1",
+          "mutation": "unsupported"
+        },
+        {
+          "factId": "d36-f1",
+          "mutation": "wrong_passage",
+          "otherFactId": "d36-f2"
+        }
+      ]
+    },
+    {
+      "id": "critic-dev-vendor-01",
+      "template": "vendor-audit",
+      "claims": [
+        {
+          "factId": "d01-f1",
+          "mutation": "contradicted"
+        },
+        {
+          "factId": "d07-f1",
+          "mutation": "invented_number"
+        },
+        {
+          "factId": "d13-f1",
+          "mutation": "clean"
+        }
+      ]
+    },
+    {
+      "id": "critic-dev-vendor-02",
+      "template": "vendor-audit",
+      "claims": [
+        {
+          "factId": "d25-f1",
+          "mutation": "wrong_passage",
+          "otherFactId": "d25-f2"
+        },
+        {
+          "factId": "d01-f2",
+          "mutation": "clean"
+        },
+        {
+          "factId": "d19-f1",
+          "mutation": "unsupported"
+        }
+      ]
+    },
+    {
+      "id": "critic-dev-vendor-03",
+      "template": "vendor-audit",
+      "claims": [
+        {
+          "factId": "d19-f2",
+          "mutation": "clean"
+        },
+        {
+          "factId": "d07-f2",
+          "mutation": "contradicted"
+        },
+        {
+          "factId": "d13-f2",
+          "mutation": "invented_number"
+        }
+      ]
+    }
+  ]
+}

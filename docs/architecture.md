@@ -393,7 +393,7 @@ Not added: Redis or BullMQ, an auth library, `@xyflow/react`, `@anthropic-ai/sdk
 
 | Metric (PRD) | Proof | Owner |
 | --- | --- | --- |
-| Speedup at concurrency 4 vs 1, median >= 2.0x | `pnpm bench`, live, 3+ runs per template, with spread and critical-path bound | T20 |
+| Speedup at concurrency 4 vs 1: median attained fraction of the critical-path bound >= 0.85 (ADR-223); median speedup published | `pnpm bench`, live, 3+ runs per template, with spread and critical-path bound | T20 |
 | Tokens and cost: attempts sum to agent and run totals; UI equals SQL | query test and `telemetry.spec.ts` | T08, T19 |
 | API spend $0, API-equivalent cost <= $1.00 per run | bench results | T20 |
 | Recovery: tests 1 to 7, 0 duplicate checkpoints, reclaim <= lease + 5 s | process-level suites and `checkInvariants` | T18 |

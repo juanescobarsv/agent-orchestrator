@@ -18,6 +18,10 @@ import type { RoleAgent } from "../execute";
 export const LEAD_MIN_TASKS = 6;
 export const LEAD_MAX_TASKS = 20;
 
+/** The synthesizer reads every upstream claim, so its need grows with plan width (ADR-221). */
+const synthesizerFloor = (reference: Plan) =>
+  reference.tasks.find((t) => t.role === "synthesizer")?.tokenBudget ?? 0;
+
 export const lead: RoleAgent = {
   model: "sonnet",
   maxOutputTokens: 4000,
@@ -81,7 +85,11 @@ export const lead: RoleAgent = {
       schema,
       finalize: (data: unknown): Handoff => ({
         source: "model",
-        tasks: canonicalizeKeys((data as Plan).tasks),
+        tasks: canonicalizeKeys((data as Plan).tasks).map((t) =>
+          t.role === "synthesizer"
+            ? { ...t, tokenBudget: Math.max(t.tokenBudget, synthesizerFloor(reference)) }
+            : t,
+        ),
       }),
       fallback: (): Handoff => reference,
     };

@@ -70,6 +70,35 @@ describe("lead", () => {
     expect(handoffSchemaFor("lead").parse(out.payload).tasks).toHaveLength(15);
   });
 
+  it("raises a synthesizer budget below the reference to the reference and keeps the rest", async () => {
+    const floor = must(reference.tasks.find((t) => t.role === "synthesizer")).tokenBudget;
+    const budgetOf = (plan: Plan, role: Role) =>
+      plan.tasks.find((t) => t.role === role)?.tokenBudget;
+    const lowered = reference.tasks.map((t) =>
+      t.role === "synthesizer" ? { ...t, tokenBudget: 20_000 } : t,
+    );
+    const out = await createExecutor({
+      provider: createFakeProvider([ok({ tasks: lowered })]),
+      models,
+    })(leadInput(), signal());
+    expect(budgetOf(out.payload as Plan, "synthesizer")).toBe(floor);
+    expect((out.payload as Plan).tasks.filter((t) => t.role !== "synthesizer")).toEqual(
+      lowered.filter((t) => t.role !== "synthesizer"),
+    );
+    const raised = reference.tasks.map((t) =>
+      t.role === "synthesizer"
+        ? { ...t, tokenBudget: floor + 5_000 }
+        : t.role === "researcher"
+          ? { ...t, tokenBudget: t.tokenBudget - 5_000 }
+          : t,
+    );
+    const kept = await createExecutor({
+      provider: createFakeProvider([ok({ tasks: raised })]),
+      models,
+    })(leadInput(), signal());
+    expect(budgetOf(kept.payload as Plan, "synthesizer")).toBe(floor + 5_000);
+  });
+
   it("repairs once with the validator issues", async () => {
     const bad = { tasks: reference.tasks.filter((t) => t.role !== "synthesizer") };
     const provider = createFakeProvider([ok(bad), ok(referenceTasks)]);
