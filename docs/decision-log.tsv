@@ -6,3 +6,5 @@ timestamp	phase	decision	why	evidence	result
 2026-12-01T01:42:01Z	gate	T02 merged after fix round 1 (seeded-run delete bypass, found by both reviewers)	PR #4	ok
 2026-12-01T01:49:58Z	gate	T03 merged; nits for T05: refine templateSpecSchema (contradiction doc order), assert outdated doc text, drop corpus cache	PR #5	ok
 2026-12-01T02:06:38Z	gate	T04 merged after code review + e2e-verifier; fix round 1 (e2e locator, pool timeout). Foundation complete	PR #6	ok
+2026-12-01T02:22:23Z	gate	T05 merged (size 582 vs 450 ceiling, split point not used). Follow-ups for T13: duplicate_dependency rule, depth-calc test gap	PR #8	ok
+2026-12-01T02:22:23Z	gate	T07 changes requested by code+security review: sanitizeMarkdown reference images, trivial citation quotes	PR #9	fix round 1
