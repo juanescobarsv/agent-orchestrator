@@ -48,3 +48,4 @@ timestamp	phase	decision	why	evidence	result
 2026-12-01T14:00:45Z	gate	T20 merged; all 20 tasks done. Next: integrate, harden, ship	PR #21	ok	merged
 2026-12-01T14:15:00Z	H1	compose app profile, pnpm demo, reset demo	demo needs no .env; reset needs engine-level lock	packages/engine/src/reset-demo.ts	verified in clean clone
 2026-12-01T14:40:00Z	fix	worker.test materialize test runs with concurrency 1	poll tick claimed researchers while the plan attempt was committing; the abort lands after the claim	worker.test.ts: 6/80 failures before, 0/88 after	ok
+2026-12-01T14:44:05Z	gate	H1 H2 H3 merged; worker.test materialization flake fixed (poll-tick race, concurrency 1); Harden done; next Ship	PR #24 #25 #26	ok	merged
