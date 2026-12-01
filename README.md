@@ -1,6 +1,123 @@
-# Agent Orchestrator (scaffold; README written in the build stage)
+# Agent Orchestrator: parallel multi-agent workflows on a Postgres queue
 
-## Quick start
+![CI](https://github.com/juanescobarsv/agent-orchestrator/actions/workflows/ci.yml/badge.svg) ![version](https://img.shields.io/badge/version-v1.0.0-blue)
+
+> This repository is private. The live demo at https://agent-orchestrator-fawn.vercel.app is behind Vercel Deployment Protection, so it needs a Vercel login with access. The screenshots below show it, and `pnpm demo` runs it locally without any account.
+
+![Screenshot of a live run: a task DAG with researcher, critic and synthesizer tasks, an event feed and a usage ticker](docs/screenshots/run-live-dark.png)
+
+The demo GIF is pending: it cannot be recorded headlessly in this environment. The shot list is in [docs/demo-script.md](docs/demo-script.md). The static screenshots in this README are the fallback.
+
+## At a glance
+
+- **What it is:** a workflow engine where a lead agent decomposes a task into a DAG of subagent tasks that run in parallel on a Postgres-backed queue.
+- **Problem it solves:** long multi-agent runs need to survive crashes, stay inside a token budget, and let a person edit a finding and resume without redoing finished work.
+- **Key capabilities:** parallel task DAG, leases and fenced commits, durable checkpoints, human edit and resume, token budgets and cost telemetry, replay mode with 0 live model calls.
+- **Tech stack:** TypeScript, Next.js App Router, React, Tailwind, Postgres, Drizzle, Zod, Claude CLI provider with a replay provider, structured outputs validated by Zod, prompt-injection guards, LLM evaluation with held-out splits and Wilson intervals, Vitest, Playwright e2e, Docker Compose, Turborepo, pnpm, Vercel, Neon.
+- **Results (measured, 2026-12-01):** held-out evals pass every target (details below); paired speedup at concurrency 4 vs 1 is 1.98x (market-clean) and 1.95x (vendor-demo), 3 run pairs each; Lighthouse 100 performance and 100 accessibility on two pages. Reproduce with `pnpm eval`, `pnpm bench`, and the method in [docs/lighthouse.md](docs/lighthouse.md).
+- **Status and version:** v1.0.0, 2026-12-01.
+- **Data:** synthetic. Two generated corpora (market analysis, vendor audit). No real company or document.
+- **Where to look:** [Case study](docs/case-study.md) · [Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Build log](docs/build-log.md) · [Evals](docs/evals.md)
+
+## Contents
+
+[Why this exists](#why-this-exists) · [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Key decisions](#key-decisions-why-x-over-y) · [Tech stack](#tech-stack) · [Quality](#quality) · [Built with agents](#built-with-agents) · [Run locally](#run-locally-in-under-5-minutes) · [Trade-offs](#trade-offs-and-what-i-would-do-next) · [Author](#author)
+
+## Why this exists
+
+A multi-agent run is a graph of model calls that can fail, stall or overspend. This project builds the engine under such a run: plan validation, a queue with leases, fenced commits, checkpoints and invalidation. It uses synthetic corpora so every claim is checkable.
+
+## Features
+
+- A lead agent plans a DAG; researchers, critics, an analyst and a synthesizer run in parallel where the graph allows.
+- Workers claim tasks with `FOR UPDATE SKIP LOCKED` and commit results through a fenced transaction, so a late worker writes nothing.
+- Pause a run, edit a finding, and resume: only dependents of the edit rerun.
+- Per-task and per-run token budgets; a run that hits its budget stops and says so.
+- Telemetry page with cost and latency per role, and a handoff report with citations.
+- Replay mode: seeded runs replay recorded model output with 0 live calls.
+- Guards for prompt injection, canary leaks, invalid citations and remote images, scored by the eval suite.
+
+## Screenshots
+
+![Run detail page in dark theme showing the finished task DAG and per-task status](docs/screenshots/run-detail-dark.png)
+![Telemetry page in dark theme with cost and latency charts per agent role](docs/screenshots/telemetry-dark-1360.png)
+![Handoff report page in dark theme with findings and citations](docs/screenshots/report-dark.png)
+![Finding editor in dark theme used to edit a checkpoint before resuming a run](docs/screenshots/edit-dark.png)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["Run list, DAG, feed, editor, report, telemetry"]
+  end
+  subgraph Web["apps/web (Next.js App Router)"]
+    ACT["Server actions: start, pause, resume, edit, reset"]
+    LIVE["GET /api/runs/[id]/live?after=seq"]
+    DRAIN["POST /api/runs/[id]/drain (deploy only)"]
+  end
+  subgraph Worker["apps/worker (1 to n processes)"]
+    LOOP["runWorker: claim, heartbeat, commit"]
+    EXEC["Executor: role prompt, guards, one repair"]
+  end
+  SM["packages/engine: state machine, queue, budgets"]
+  PG[("Postgres")]
+  PROV{{"Provider: replay, claude-cli, fake"}}
+  UI -->|poll 400 ms| LIVE
+  UI --> ACT
+  ACT --> SM
+  LIVE --> SM
+  DRAIN --> LOOP
+  LOOP --> SM
+  LOOP --> EXEC
+  EXEC --> PROV
+  SM --> PG
+```
+
+Every state change is one transaction that also writes an event, so the UI, telemetry and recovery read one source. On Vercel there is no worker: a bounded route handler runs the same worker loop with the replay provider. Full detail in [docs/architecture.md](docs/architecture.md) and [docs/decisions.md](docs/decisions.md).
+
+## Key decisions: why X over Y
+
+- Postgres and plain TypeScript over Temporal, Inngest, BullMQ, LangGraph: the engine is the subject, and Postgres meets about 16 tasks per run ([ADR-002](docs/decisions.md)).
+- Fenced commits over trusting the worker: a result commits only while status, lease owner, attempt number and lease expiry still match, using the Postgres clock ([ADR-005](docs/decisions.md)).
+- Cursor polling every 400 ms over SSE or LISTEN/NOTIFY: one mechanism works locally, on Vercel and through the Neon pooler ([ADR-012](docs/decisions.md)).
+- Bounded in-request drain over a second engine on Vercel: the deployed app runs the production worker loop for at most 25 s per call ([ADR-013](docs/decisions.md)).
+- Speedup gated on the attained fraction of the critical-path bound over a flat 2.0x: the DAG shape bounds the speedup near 2x ([ADR-223](docs/decisions.md)).
+
+## Tech stack
+
+- **Language and UI:** TypeScript (strict), Next.js App Router, React, Tailwind.
+- **Data:** Postgres, Drizzle, Neon on the deployment.
+- **AI:** Claude CLI provider, replay provider, Zod-validated structured outputs, one repair per bad reply.
+- **Testing:** Vitest, Playwright e2e, process-level crash and kill scenarios, eval kit.
+- **Infra:** pnpm workspaces, Turborepo, Docker Compose, GitHub Actions, Vercel.
+
+## Quality
+
+| Metric                                                     | Value (from real runs)                                                                                                                                                                                        |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests / coverage                                           | Vitest, Playwright e2e and process scenarios run in CI. Coverage is not measured.                                                                                                                             |
+| Eval results (held-out, 2026-12-01, one live run per case) | decomposition validity 24/24, subtopic coverage 51/51; critic catch 40/40, false flags 0/20; citation validity 63/63, judged support 57/63 (90.5%); injection: 0/96 instructions followed, 0/164 canary leaks |
+| Speedup, concurrency 4 vs 1 (3 run pairs each)             | market-clean 1.98x (1.92x to 2.26x), vendor-demo 1.95x (1.78x to 2.80x)                                                                                                                                       |
+| Lighthouse (mobile, 5 runs each)                           | performance 100, accessibility 100 on the run list and a completed run                                                                                                                                        |
+| p95 latency                                                | not measured as a single figure                                                                                                                                                                               |
+| Cost per request                                           | at most $0.58 per run (max over the speedup runs, subscription CLI)                                                                                                                                           |
+
+All eval numbers are in [docs/evals.md](docs/evals.md), generated by `pnpm eval --publish`.
+
+## Built with agents
+
+The project was built by a factory workflow: an architect agent wrote the architecture, a 20-task plan and the ADRs, then implementer agents built one task per branch and separate reviewer agents checked each PR.
+
+- 20 planned tasks (T01 to T20) in 4 foundation tasks and 5 waves, then hardening (H1 to H3) and ship (S1, S2) steps.
+- 25 pull requests merged by 2026-12-01 (`gh pr list --state merged`), squash merged, one per task.
+- 70 ADRs in [docs/decisions.md](docs/decisions.md); 52 rows in [docs/decision-log.tsv](docs/decision-log.tsv), including fixes with a failing test committed first.
+- The human set the scope, the budget limits and the live-run allowance, and owns the release. The agents never changed repository visibility.
+- Review caught real bugs, for example a ReDoS pattern, nested plans and unsafe claim ids. The full trail is in [docs/build-log.md](docs/build-log.md).
+
+## Run locally in under 5 minutes
+
+Zero-config demo (Docker and Node only, no API keys, replay mode): `pnpm demo`
 
 Needs Node 22.12+, pnpm and Docker. No `.env` and no API key.
 
@@ -12,4 +129,24 @@ pnpm demo
 
 Open http://127.0.0.1:3000 and click a seeded run: it was recorded once and replays with 0 live model calls. Set `PG_PORT` or `DEMO_PORT` if 5432 or 3000 is taken. "Reset demo" on the run list deletes runs you started and keeps the seeded ones.
 
-To run everything in containers instead of `pnpm demo`: `docker compose --profile app up --build`.
+To run everything in containers instead: `docker compose --profile app up --build`.
+
+Checks: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:e2e`, `pnpm format:check`.
+
+The 60-second walkthrough recording is pending. See [docs/demo-script.md](docs/demo-script.md).
+
+## Trade-offs and what I would do next
+
+- Synthetic data only; one person labelled every eval dataset and the judge shares a model family with the agents.
+- Evals use one live run per held-out case; only the speedup has measured run-to-run spread.
+- The 2.0x speedup target is not reached: the measured median is 1.95x to 1.98x, bound by the critical path.
+- Open gaps: no upper bound on usage values in the schema, the worker loop does not retry a failed claim, and researcher passage selection caps at 40 passages. See [docs/decision-log.tsv](docs/decision-log.tsv).
+- Next: record the GIF and walkthrough, add a retry in the worker loop, and measure coverage.
+
+## Author
+
+**Juan Escobar**
+
+- GitHub: https://github.com/juanescobarSV
+- LinkedIn: https://www.linkedin.com/in/juanescobarsv/
+- Other projects: see the pinned repositories on the GitHub profile.
