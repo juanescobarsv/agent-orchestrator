@@ -14,7 +14,7 @@ Architect wrote architecture.md, plan.md (20 tasks: T01-T04 foundation, then 5 w
 | T05 | feat/t05-dag-rules | #8 | merged |
 | T06 | feat/t06-queue | #7 | merged |
 | T07 | feat/t07-llm-layer | #9 | open |
-| T08 | feat/t08-telemetry | #10 | merged |
+| T08 | feat/t08-telemetry | #10 | open |
 | T09 | | | todo |
 | T10 | | | todo |
 | T11 | | | todo |
