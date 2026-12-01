@@ -11,6 +11,7 @@ export * from "./events";
 export * from "./hash";
 export * from "./queries/edit-context";
 export * from "./queries/handoffs";
+export * from "./queries/live";
 export * from "./input-hash";
 export * from "./errors";
 export * from "./pause";

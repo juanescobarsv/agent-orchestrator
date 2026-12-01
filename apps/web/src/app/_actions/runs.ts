@@ -1,7 +1,16 @@
 "use server";
 
-import { CorpusVersionError, createRun, getCorpusVersion } from "@orchestrator/engine";
-import { getEnv } from "@orchestrator/shared";
+import {
+  CorpusVersionError,
+  createRun,
+  getCorpusVersion,
+  pauseRun,
+  resumeRun,
+  RunRejection,
+  type Db,
+  type RejectionCode,
+} from "@orchestrator/engine";
+import { getEnv, type RunStatus } from "@orchestrator/shared";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { availableScenarios } from "@/components/run/scenarios";
@@ -10,6 +19,39 @@ import { getDb } from "@/server/db";
 const startRunSchema = z.object({ scenarioId: z.string().min(1) });
 
 export type StartRunState = { error: string } | null;
+export type ControlResult = { status: RunStatus } | { error: string };
+
+const REJECTION_MESSAGES: Record<RejectionCode, string> = {
+  invalid_status: "The run is not in a state that allows this action.",
+  invalid_task: "That task cannot be changed.",
+  invalid_payload: "The request was not valid.",
+  not_found: "This run does not exist.",
+};
+
+async function control(
+  runId: unknown,
+  act: (db: Db, id: string) => Promise<RunStatus>,
+): Promise<ControlResult> {
+  const id = z.uuid().safeParse(runId);
+  if (!id.success) return { error: REJECTION_MESSAGES.not_found };
+  try {
+    return { status: await act(getDb(), id.data) };
+  } catch (error) {
+    if (error instanceof RunRejection) return { error: REJECTION_MESSAGES[error.code] };
+    throw error;
+  }
+}
+
+export async function pauseRunAction(runId: string): Promise<ControlResult> {
+  return control(runId, async (db, id) => (await pauseRun(db, id)).status);
+}
+
+export async function resumeRunAction(runId: string): Promise<ControlResult> {
+  return control(runId, async (db, id) => {
+    await resumeRun(db, id);
+    return "running";
+  });
+}
 
 export async function startRun(_prev: StartRunState, formData: FormData): Promise<StartRunState> {
   const parsed = startRunSchema.safeParse({ scenarioId: formData.get("scenarioId") });

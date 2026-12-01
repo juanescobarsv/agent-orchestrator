@@ -282,6 +282,17 @@ Analysis payloads have no provenance field, so only the schema check and invalid
 `taskInputHash` and `auditInputHashes` take `promptVersionOf(role)` because `engine` cannot import `ai`. Executors call the same function the audit uses, so the two cannot drift.
 Reference DAGs for the edit tests are a JSON fixture in `engine/src/testing`; a worker test fails when it differs from the plans in `ai`.
 
+## ADR-176 Live feed is a cursor poll, not a stream
+
+`GET /api/runs/[id]/live?after=<seq>` returns at most 500 events (type, task key, time; no payload) and the snapshot only when there are new events. The client polls every 400 ms until a terminal status. Streams were rejected because serverless functions cannot hold them.
+
+## ADR-177 Drain route is the request-driver worker
+
+`POST /api/runs/[id]/drain` is 404 unless `ENGINE_DRIVER=request`. It runs `runWorker` for 25 s with `untilRunTerminal` set to the run and returns the run status; the client repeats while the run is `planning`, `running` or `pausing`. Claims are not scoped to the run, so a drain can advance another run's tasks. Leases make an aborted drain safe.
+
+## ADR-178 Mutating route discipline under ADR-014
+
+The drain route requires an `Origin` header equal to the request host (403 otherwise) and returns 404 for unknown or malformed run ids. Pause and resume are server actions, which Next origin-checks, and take only the run id; no request field carries an author.
 ## ADR-181 The edit action reads the run provider, not the environment
 
 `editCheckpointAction` takes the mode from `runs.provider` through `getEditContext`, so a changed env cannot reopen free text on a replay run. The author is fixed to `owner` and the input schema is strict, so a request body cannot name one. Payload JSON is capped at 100,000 characters. The diff compares each `human_edit` version with the one before it and takes its time from the `finding.edited` event.
