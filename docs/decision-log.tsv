@@ -2,3 +2,4 @@ timestamp	phase	decision	why	evidence	result
 2026-12-01T00:14:37Z	scaffold	reuse market scan 2026-11-29 plus delta 2026-11-30	scan under 14 days old	registry/market/2026-11-30.md	ok
 2026-12-01T00:14:37Z	scaffold	scaffold without waiting on GitHub Actions gate	scaffold does not need CI; build stage gated separately	registry/owner-todo.md	ok
 2026-12-01T01:09:18Z	plan	plan accepted as written (20 tasks, 4 foundation)	architect self-critiqued once	docs/plan.md	ok
+2026-12-01T01:25:07Z	gate	T01 merged after code+security review (comment verdicts; self-approval blocked by GitHub); fixed host-override guard bypass	PR #3	ok

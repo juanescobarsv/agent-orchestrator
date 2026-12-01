@@ -7,7 +7,7 @@ Architect wrote architecture.md, plan.md (20 tasks: T01-T04 foundation, then 5 w
 
 | Task | Branch | PR | Status |
 |---|---|---|---|
-| T01 | feat/t01-toolchain-shared-contracts | #3 | open |
+| T01 | feat/t01-toolchain-shared-contracts | #3 | merged |
 | T02 | | | todo |
 | T03 | | | todo |
 | T04 | | | todo |
