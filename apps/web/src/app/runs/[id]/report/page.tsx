@@ -1,23 +1,16 @@
-import { TEMPLATE_REGISTRY } from "@orchestrator/ai";
 import { getCitedPassages, getReportView } from "@orchestrator/engine";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { citationsOf } from "@/components/handoff/citations";
 import { HandoffView } from "@/components/handoff/handoff-view";
+import { templateNotice } from "@/components/handoff/notice";
 import { PageBody, PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
 import { RunStatusPill } from "@/components/ui/status-pill";
 import { getDb } from "@/server/db";
 
 export const dynamic = "force-dynamic";
-
-const FALLBACK_NOTICE = "Synthetic data. Every name, figure and quote is invented for this demo.";
-
-function templateNotice(template: string): string {
-  const entry = (TEMPLATE_REGISTRY as Record<string, (typeof TEMPLATE_REGISTRY)[keyof typeof TEMPLATE_REGISTRY]>)[template];
-  return entry?.spec().notice ?? FALLBACK_NOTICE;
-}
 
 export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
   const parsed = z.uuid().safeParse((await params).id);
