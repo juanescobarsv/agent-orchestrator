@@ -22,7 +22,7 @@ Architect wrote architecture.md, plan.md (20 tasks: T01-T04 foundation, then 5 w
 | T13 | feat/t13-worker-loop | #16 | merged |
 | T14 | feat/t14-agents-ii | #18 | merged |
 | T15 | feat/t15-pause-resume | #13 | merged |
-| T16 | feat/t16-live-ui | #19 | open |
+| T16 | feat/t16-live-ui | #19 | merged |
 | T17 | feat/t17-finding-editor | #17 | merged |
 | T18 | feat/t18-process-harness | #20 | open |
 | T19 | | | todo |
