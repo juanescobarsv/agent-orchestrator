@@ -142,7 +142,10 @@ describe.skipIf(!hasDb)("worker", () => {
   it("materializes a plan in the commit: researchers ready, the rest blocked, run running", async () => {
     const { runId } = await newRun();
     const stop = new AbortController();
+    // One slot: with more, a poll tick during the plan attempt claims the researchers the commit
+    // just made ready, and the snapshot below sees them already done.
     await work(createStubExecutor({ plan: marketShapedPlan("model") }), {
+      concurrency: 1,
       signal: stop.signal,
       hooks: { afterCommit: () => stop.abort() },
     });

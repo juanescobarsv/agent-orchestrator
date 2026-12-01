@@ -46,3 +46,4 @@ timestamp	phase	decision	why	evidence	result
 2026-12-01T13:55:00Z	verify	T19 item 2 after the synthesizer floor: pnpm record for market-demo, vendor-demo, vendor-budget-stop replayed with 0 live calls; seed SQL regenerated (synthesis budget 25-30k to 40k)	plan item 9	1f9c867; recorded-scenarios.test.ts 12/12	ok
 2026-12-01T13:58:06Z	note	T20 bench used a fresh DB so the daily call guard counted 160 eval calls there; 611 calls today across both DBs vs limit 600 (subscription claude-cli, API spend 0). Guard is per-DB; flag to owner	PR #21 agent report	open	ok
 2026-12-01T14:00:45Z	gate	T20 merged; all 20 tasks done. Next: integrate, harden, ship	PR #21	ok	merged
+2026-12-01T14:40:00Z	fix	worker.test materialize test runs with concurrency 1	poll tick claimed researchers while the plan attempt was committing; the abort lands after the claim	worker.test.ts: 6/80 failures before, 0/88 after	ok
