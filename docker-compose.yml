@@ -1,4 +1,15 @@
-# Local Postgres with pgvector for development and integration tests.
+# Postgres for development and tests. `docker compose --profile app up` also builds and serves web and worker.
+x-app: &app
+  profiles: ["app"]
+  image: agent-orchestrator-app
+  pull_policy: never
+  environment: &app-env
+    DATABASE_URL: postgres://orchestrator:orchestrator@db:5432/orchestrator
+    AI_PROVIDER: replay
+    ENGINE_DRIVER: worker
+  depends_on:
+    db: { condition: service_healthy }
+
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -13,5 +24,21 @@ services:
       timeout: 3s
       retries: 20
     volumes: [pgdata:/var/lib/postgresql/data]
+  setup:
+    <<: *app
+    build: .
+    command: sh -c "pnpm db:migrate && pnpm db:seed"
+    restart: "no"
+  web:
+    <<: *app
+    command: pnpm --filter @orchestrator/web exec next start --hostname 0.0.0.0 --port 3000
+    ports: ["127.0.0.1:${DEMO_PORT:-3000}:3000"]
+    depends_on:
+      setup: { condition: service_completed_successfully }
+  worker:
+    <<: *app
+    command: pnpm worker
+    depends_on:
+      setup: { condition: service_completed_successfully }
 volumes:
   pgdata:

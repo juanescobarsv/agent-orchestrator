@@ -43,7 +43,7 @@
     "record": "pnpm --filter @orchestrator/worker record",
     "bench": "pnpm --filter @orchestrator/worker bench",
     "eval": "pnpm --filter @orchestrator/evals eval",
-    "demo": "echo 'demo is added in the Harden step' && exit 1",
+    "demo": "node scripts/demo.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

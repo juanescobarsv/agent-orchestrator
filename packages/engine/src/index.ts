@@ -21,6 +21,7 @@ export * from "./queries/telemetry";
 export * from "./plan";
 export * from "./promote";
 export * from "./queue";
+export * from "./reset-demo";
 export * from "./runs";
 export * from "./seed-runs";
 export * from "./settle";
