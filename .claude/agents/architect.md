@@ -1,8 +1,8 @@
 ---
 name: architect
 description: Turns a PRD into docs/architecture.md (Mermaid), docs/plan.md (task DAG with acceptance criteria) and ADRs.
-model: fable
-effort: xhigh
+model: opus
+effort: high
 tools: Read, Grep, Glob, Write, WebFetch
 maxTurns: 60
 color: purple

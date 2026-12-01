@@ -1,7 +1,7 @@
 ---
 name: security-reviewer
 description: OWASP top 10, auth, injection incl. prompt injection, secret leakage, rate limits, dependency audit, privacy rules.
-model: fable
+model: opus
 effort: high
 tools: Read, Grep, Glob, Bash
 maxTurns: 40
