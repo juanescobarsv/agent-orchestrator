@@ -218,3 +218,25 @@ Architecture section 4 draws both as references. Neither has a database foreign 
 `tasks.current_checkpoint_id` would make tasks and checkpoints reference each other, and cascade deletes of a run would have to order the two.
 `checkpoints.supersedes_id` points at a row of the same task and is written once, inside the run mutex, by the engine functions that insert checkpoints.
 Rejected: deferrable foreign keys. They add ordering rules to the cascade that the append-only triggers already depend on.
+
+## ADR-141 Run budget stop leaves in-flight attempts alone
+
+A claim that finds a due task it cannot reserve, with nothing claimed and `tokens_reserved = 0`, calls `stopRun`: status `budget_stopped`, `budget.stopped`, every `ready`, `blocked` and `stale` task `skipped`.
+Running attempts keep their lease and may commit. `settleRun` writes `run.completed` and `ended_at` once nothing is open.
+The stop needs `tokens_reserved = 0`, so a task that merely waits for a reservation to free is never stopped.
+
+## ADR-142 Failure and commit paths share one fence and one settle
+
+`commitSuccess` and `commitFailure` lock the run, then lock the task row by `status`, owner, `attempt_no` and `lease_expires_at > now()`; no row throws `LeaseLost` and rolls back.
+Reclaim of an exhausted lease now skips dependents and settles the run too, so all three unsuccessful endings behave alike.
+`afterCheckpoint` is a test seam so the rollback after the checkpoint insert is proven, not assumed.
+
+## ADR-143 Claim pages candidate runs by cursor
+
+The 50-run candidate query starved runs behind 50 runs that had due tasks but no budget room. `claim` now walks `(started_at, id)` pages until it fills its slots or runs out.
+`hashJson` hashes Date as ISO, Map and Set as sorted entries. `createRun` accepts only the three provider names and a token budget up to 100,000,000.
+
+## ADR-144 A stopped run drains its in-flight work and follows the section 5 verdict
+
+After `stopRun`, a failure never retries and a reclaimed expired lease never retries, so in-flight work cannot strand the run. `claim` reclaims expired leases of `budget_stopped` runs but never claims tasks from them.
+`settleRun` no longer lets `budget_stopped` outrank `failed`: a stopped run whose in-flight attempt fails ends `failed`; otherwise it ends `budget_stopped`. This follows architecture section 5; acceptance 7 only requires one `run.completed`.

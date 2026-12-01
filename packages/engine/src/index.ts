@@ -1,4 +1,6 @@
 export * from "./attempt-end";
+export * from "./budget";
+export * from "./commit";
 export * from "./config";
 export * from "./corpus-store";
 export * from "./db/client";
@@ -7,5 +9,7 @@ export * from "./events";
 export * from "./hash";
 export * from "./queries/runs";
 export * from "./queries/telemetry";
+export * from "./promote";
 export * from "./queue";
 export * from "./runs";
+export * from "./settle";

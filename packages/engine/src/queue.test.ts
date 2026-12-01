@@ -157,12 +157,17 @@ describe.skipIf(!hasDb)("queue", () => {
     });
 
     it("does not claim past the run budget, and does with room", async () => {
-      const run = await insertRun(t.db, { status: "running", tokenBudget: 100, tokensUsed: 60 });
+      const run = await insertRun(t.db, {
+        status: "running",
+        tokenBudget: 100,
+        tokensUsed: 60,
+        tokensReserved: 10,
+      });
       const task = await insertTask(t.db, run.id, { tokenBudget: 50 });
       expect(await claim(t.db, "w", 5, config)).toEqual([]);
-      await t.db.update(runs).set({ tokenBudget: 110 }).where(eq(runs.id, run.id));
+      await t.db.update(runs).set({ tokenBudget: 120 }).where(eq(runs.id, run.id));
       expect((await claim(t.db, "w", 5, config)).map((c) => c.taskId)).toEqual([task.id]);
-      expect((await runRow(t, run.id)).tokensReserved).toBe(50);
+      expect((await runRow(t, run.id)).tokensReserved).toBe(60);
     });
 
     it("skips an oversized task and still claims a smaller one in the same run", async () => {

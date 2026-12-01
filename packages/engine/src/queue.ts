@@ -1,9 +1,11 @@
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 import { endAttempt } from "./attempt-end";
+import { stopRun } from "./budget";
 import { backoffDelayMs, loadEngineConfig, type EngineConfig } from "./config";
 import type { Db, Tx } from "./db/client";
 import { attempts, runs, tasks } from "./db/schema";
 import { appendEventTx } from "./events";
+import { settleRun, skipDependents } from "./settle";
 
 export type ClaimedTask = {
   taskId: string;
@@ -21,10 +23,13 @@ const CANDIDATE_RUNS = 50;
 
 const interval = (ms: number) => sql`(${ms} * interval '1 millisecond')`;
 
-async function candidateRunIds(db: Db): Promise<string[]> {
-  const { rows } = await db.execute<{ id: string }>(sql`
-    select r.id from runs r
-    where r.status in ('planning', 'running', 'pausing')
+type RunCursor = { startedAt: string; id: string };
+
+async function candidateRuns(db: Db, after: RunCursor | null): Promise<RunCursor[]> {
+  const { rows } = await db.execute<{ id: string; started_at: string }>(sql`
+    select r.id, r.started_at::text as started_at from runs r
+    where r.status in ('planning', 'running', 'pausing', 'budget_stopped')
+      and (${after === null} or (r.started_at, r.id) > (${after?.startedAt ?? "-infinity"}::timestamptz, ${after?.id ?? "00000000-0000-0000-0000-000000000000"}::uuid))
       and exists (
         select 1 from tasks t
         where t.run_id = r.id
@@ -33,10 +38,13 @@ async function candidateRunIds(db: Db): Promise<string[]> {
       )
     order by r.started_at, r.id
     limit ${CANDIDATE_RUNS}`);
-  return rows.map((row) => row.id);
+  return rows.map((row) => ({ id: row.id, startedAt: row.started_at }));
 }
 
-async function reclaimExpired(tx: Tx, runId: string, config: EngineConfig): Promise<void> {
+async function reclaimExpired(
+  tx: Tx,
+  { id: runId, status: runStatus }: { id: string; status: string },
+  config: EngineConfig): Promise<void> {
   const expired = await tx
     .select()
     .from(tasks)
@@ -51,7 +59,7 @@ async function reclaimExpired(tx: Tx, runId: string, config: EngineConfig): Prom
     .for("update");
   for (const task of expired) {
     const attemptId = await endAttempt(tx, task, { status: "abandoned" });
-    const exhausted = task.attemptNo >= task.maxAttempts;
+    const exhausted = runStatus === "budget_stopped" || task.attemptNo >= task.maxAttempts;
     const delayMs = backoffDelayMs(config, task.attemptNo);
     await tx
       .update(tasks)
@@ -75,7 +83,9 @@ async function reclaimExpired(tx: Tx, runId: string, config: EngineConfig): Prom
         ...(exhausted ? {} : { backoffMs: delayMs }),
       },
     });
+    if (exhausted) await skipDependents(tx, runId, task.id);
   }
+  if (expired.length > 0) await settleRun(tx, runId);
 }
 
 async function claimFromRun(
@@ -86,10 +96,12 @@ async function claimFromRun(
   config: EngineConfig,
 ): Promise<ClaimedTask[]> {
   const locked = await tx.execute<{ id: string }>(
-    sql`select id from runs where id = ${runId} and status in ('planning', 'running', 'pausing') for update skip locked`,
+    sql`select id from runs where id = ${runId} and status in ('planning', 'running', 'pausing', 'budget_stopped') for update skip locked`,
   );
   if (locked.rows.length === 0) return [];
-  await reclaimExpired(tx, runId, config);
+  const [current] = await tx.select().from(runs).where(eq(runs.id, runId));
+  if (!current) return [];
+  await reclaimExpired(tx, current, config);
 
   const [run] = await tx.select().from(runs).where(eq(runs.id, runId));
   if (!run || (run.status !== "planning" && run.status !== "running")) return [];
@@ -101,10 +113,12 @@ async function claimFromRun(
     .for("update");
 
   let reservedNow = 0;
+  let unreservable = false;
   const claimed: ClaimedTask[] = [];
   for (const task of due) {
     if (claimed.length >= slots) break;
     if (run.tokensReserved + run.tokensUsed + reservedNow + task.tokenBudget > run.tokenBudget) {
+      unreservable = true;
       continue;
     }
     reservedNow += task.tokenBudget;
@@ -143,6 +157,9 @@ async function claimFromRun(
       leaseExpiresAt: lease.leaseExpiresAt,
     });
   }
+  if (claimed.length === 0 && unreservable && run.tokensReserved === 0) {
+    await stopRun(tx, runId, "token_budget");
+  }
   if (claimed.length > 0) {
     await tx
       .update(runs)
@@ -160,12 +177,18 @@ export async function claim(
 ): Promise<ClaimedTask[]> {
   const claimed: ClaimedTask[] = [];
   if (slots <= 0) return claimed;
-  for (const runId of await candidateRunIds(db)) {
-    const remaining = slots - claimed.length;
-    if (remaining <= 0) break;
-    claimed.push(
-      ...(await db.transaction((tx) => claimFromRun(tx, runId, workerId, remaining, config))),
-    );
+  let cursor: RunCursor | null = null;
+  while (claimed.length < slots) {
+    const page = await candidateRuns(db, cursor);
+    for (const run of page) {
+      const remaining = slots - claimed.length;
+      if (remaining <= 0) break;
+      claimed.push(
+        ...(await db.transaction((tx) => claimFromRun(tx, run.id, workerId, remaining, config))),
+      );
+    }
+    if (page.length < CANDIDATE_RUNS) break;
+    cursor = page[page.length - 1] ?? null;
   }
   return claimed;
 }

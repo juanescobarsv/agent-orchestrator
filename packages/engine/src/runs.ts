@@ -4,12 +4,14 @@ import type { Db } from "./db/client";
 import { runs, tasks } from "./db/schema";
 import { appendEventTx } from "./events";
 
+const MAX_RUN_TOKEN_BUDGET = 100_000_000;
+
 export const createRunInputSchema = z.object({
   template: z.string().min(1),
   scenarioId: z.string().min(1).nullish(),
   corpusVersion: z.string().min(1),
-  provider: z.string().min(1),
-  tokenBudget: z.number().int().positive().optional(),
+  provider: z.enum(["replay", "claude-cli", "fake"]),
+  tokenBudget: z.number().int().positive().max(MAX_RUN_TOKEN_BUDGET).optional(),
   seeded: z.boolean().optional(),
 });
 export type CreateRunInput = z.input<typeof createRunInputSchema>;
