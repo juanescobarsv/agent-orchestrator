@@ -27,3 +27,5 @@ Architect wrote architecture.md, plan.md (20 tasks: T01-T04 foundation, then 5 w
 | T18 | | | todo |
 | T19 | | | todo |
 | T20 | | | todo |
+
+- T07 fix round 3: sanitizeMarkdown strips whole `!` runs before `[` and throws when 20 passes do not converge.
