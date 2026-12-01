@@ -1,0 +1,213 @@
+# Decisions (ADR log)
+
+Each ADR is 3 to 6 lines. ADR-001 to ADR-028 are the Stage B plan (2026-11-30). PRD assumptions A1 to A6 are recorded here because nobody answers questions in this run.
+
+## Reserved numbers
+
+Use only your own range. Unused numbers stay unused.
+
+| Owner | ADRs | Owner | ADRs | Owner | ADRs | Owner | ADRs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Plan | 001-099 | T05 | 121-125 | T10 | 146-150 | T15 | 171-175 |
+| T01 | 101-105 | T06 | 126-130 | T11 | 151-155 | T16 | 176-180 |
+| T02 | 106-110 | T07 | 131-135 | T12 | 156-160 | T17 | 181-185 |
+| T03 | 111-115 | T08 | 136-140 | T13 | 161-165 | T18 | 186-190 |
+| T04 | 116-120 | T09 | 141-145 | T14 | 166-170 | T19 | 191-195 |
+| T20 | 196-200 | Harden | 201-210 | Ship | 211-215 | Docs, retro | 216-220 |
+
+## ADR-001 Scaffold baseline kept
+
+pnpm 12.25.1 workspaces with Turborepo, Node 22, Next 16.4.6, React 19.3.1, Tailwind 4.3.5, Zod 4, Drizzle 0.45.4, `pg` 8.23.1, Vitest 5, Playwright 1.65.1.
+TypeScript stays pinned to 5.9.3: typescript-eslint 8 does not accept 7.x, and the three earlier projects run this pin.
+The 2026-11-30 scan mentions a 6.0.3 pin. `package.json` says 5.9.3 and that is what runs.
+T01 checks every package new to the factory with `pnpm view` before pinning.
+
+## ADR-002 Engine in TypeScript on Postgres, no workflow framework or broker (A1)
+
+The engine is what this project shows: plan validation, queue, leases, fenced commits, checkpoints, invalidation.
+Rejected: Temporal (a cluster to operate), Inngest (state in a hosted platform), DBOS and LangGraph (they supply the checkpointing shown here), BullMQ (needs Redis).
+Postgres meets the PRD load of about 16 tasks per run. None of the rejected tools is used and none may be claimed in README or docs.
+Revisit BullMQ only if a measured queue limit breaks a PRD metric, with a new ADR.
+
+## ADR-003 Workspace layout
+
+`apps/web`, `apps/worker`, `packages/{shared,engine,ai,evals}`.
+`engine` owns the schema, the migrations and every SQL statement on engine tables, so "status changes only through the state machine" is a package boundary.
+`ai` opens no database. `engine` and `ai` never import each other; the apps wire them through `TaskExecutor` in `shared`.
+Rejected: `packages/db` (callers could write state without the engine) and `packages/corpus` (one more config set for a module only `ai`, the seed and evals read).
+
+## ADR-004 Run mutex, gap-free event sequence, claim with SKIP LOCKED on the run row
+
+Every state-changing transaction locks its run row first. Lock order is run, then tasks, so deadlock is impossible by construction.
+Under the lock `events.seq = runs.event_seq + 1`. Commit order equals seq order; a global serial would let a cursor reader skip an event that commits late.
+The claim tick takes the run row with `FOR UPDATE SKIP LOCKED`: a worker never waits behind another, it moves to another run or polls again.
+Rejected: `SKIP LOCKED` on task rows plus a run update for the budget. That locks task then run and inverts against commits.
+Cost: transactions on one run serialize. They last milliseconds and model calls run outside them.
+Proof: T06 item 8 (2 claimers, 8 slots, 3 runs, 200 rounds, each task claimed once, zero 40P01).
+
+## ADR-005 Fenced commit: exactly-once effects, at-least-once model calls
+
+An attempt's result commits in one transaction guarded on the task row by `status = running`, `lease_owner`, `attempt_no` and `lease_expires_at > now()`.
+Checkpoints are insert-only with unique `(task_id, version)`. A late or repeated commit matches zero rows and writes nothing.
+A crash between the model response and the commit repeats the call. Docs say "exactly-once" only for persisted effects.
+The fence reads the Postgres clock only, so worker clock skew cannot pass it.
+
+## ADR-006 Leases and reclaim
+
+Lease 30 s, heartbeat 10 s (A4), both from env so tests shorten them.
+There is no sweeper process: whoever holds the run mutex (claim tick, command, drain) first reclaims expired leases in that run.
+Expiry ends the attempt as `abandoned`, counts as an attempt, releases the reservation and applies the retry policy.
+An abandoned attempt never reported usage. Its tokens are null and the UI says "usage unknown". Exact sums are claimed over recorded attempts only.
+
+## ADR-007 Token budgets
+
+Reserve the task budget at claim, only if `tokens_used + tokens_reserved + budget <= run budget`. Settle at attempt end.
+Usage above the task budget ends the attempt `budget_stopped` with no retry. A ready task that cannot reserve while nothing is in flight stops the run.
+Defaults (A4): run 400k tokens; lead 30k, researcher 20k, critic 15k, analyst 30k, synthesizer 40k.
+The daily live-call guard is separate: the copied atomic Postgres counter, bucket `app` at 300 calls per UTC day and `eval` at 600.
+
+## ADR-008 Planning is a task and the plan is fixed once validated
+
+A run starts in `planning` with one `plan` task for the lead. Its commit validates the `Plan` and inserts tasks and edges in the same transaction.
+`Plan.tasks` includes the `plan` task as the only source, so task counts match the PRD (15 and 16 for the reference plans).
+Invalid plan: one repair in the attempt, then the template's reference plan with `source: "fallback"`, shown as "fallback plan".
+No task is created after that commit and the plan cannot be edited (PRD non-goals).
+
+## ADR-009 Checkpoints, input hash, invalidation
+
+`input_hash` = sha256 over the role's prompt version, the task spec, the corpus version and each dependency's current `payload_hash` in key order.
+A human edit inserts a `human_edit` checkpoint. Every `succeeded` transitive dependent becomes `stale` and returns to `ready` once its dependencies are `succeeded`.
+No early cutoff when a recomputed payload is unchanged: the PRD metric is set equality with the transitive dependents.
+The hash is the audit: every `succeeded` task's checkpoint hash must equal the recomputed one.
+
+## ADR-010 Pause and resume
+
+`running` to `pausing` to `paused`. Pause stops claims at once and lets in-flight attempts commit; the last one moves the run to `paused`.
+Resume is valid from `pausing` and `paused` and is idempotent: one `run.resumed` however many calls arrive.
+Edits need `paused`, so no attempt can read a half-edited input. Pause is offered only in `running`.
+
+## ADR-011 Append-only by trigger, one database role (deviation from the PRD's app role)
+
+Triggers reject UPDATE, direct DELETE and TRUNCATE on `events` and `checkpoints`, and UPDATE of an attempt that has ended.
+Rows leave only by cascade from deleting a run, and a seeded run cannot be deleted.
+Rejected: a second insert-and-select role. It needs a second credential on Neon, in CI and in `pnpm demo`, plus a definer function for Reset demo.
+All SQL is parameterized and lives in one package. T02 item 3 proves each trigger with a failing statement and a passing control.
+
+## ADR-012 Live updates by cursor polling
+
+The client polls `GET /api/runs/[id]/live?after=<seq>` every 400 ms and gets new events plus the run snapshot.
+One mechanism meets the 1 s p95 target locally, on Vercel and on Neon.
+Rejected: SSE (holds a function per viewer) and LISTEN/NOTIFY (not available through the Neon pooler).
+There is no client-side event reducer: a snapshot holds at most 20 tasks.
+
+## ADR-013 Deploy without a worker: bounded in-request drain (A2)
+
+On Vercel `ENGINE_DRIVER=request`. `POST /api/runs/[id]/drain` runs the production `runWorker` with the replay provider for at most 25 s (`maxDuration` 60).
+The client calls it again while the run is active. Queue, leases, commits and events are the same code as local.
+If a function dies, its leases expire and the next call reclaims them.
+Rejected: playback of stored event logs, a second engine that proves nothing about the first. Locally and in CI a real worker runs and the route returns 404.
+
+## ADR-014 No auth library (A3)
+
+Single owner. The boundary is Vercel Deployment Protection on the deploy and a localhost bind locally.
+`scripts/verify-private.sh` checks the deploy after every release.
+Mutations are server actions with Zod input. Provenance author is `owner` or the agent role.
+Reset demo deletes non-seeded runs; seeded runs are terminal and cannot change.
+
+## ADR-015 Providers: replay, claude-cli, fake
+
+`replay` is the default and the only provider on the deploy and in CI e2e. `claude-cli` serves local live runs and evals and is refused when `VERCEL` is set. `fake` exists only under `NODE_ENV=test`.
+The `api` provider and the Agent SDK adapter are not built (ADR-019). Env validation rejects `api`. The SDK is named nowhere.
+Models: `haiku` for researchers; `sonnet` for lead, critic, analyst, synthesizer and the eval judge. The resolved model ID is stored per attempt.
+
+## ADR-016 Recordings, scenarios, seeded runs
+
+A recording is one provider response keyed by a hash of role, model, prompt version, system and messages, committed as JSON and imported statically.
+A scenario is a named run config: template, run budget, injected faults, task budget overrides. The UI labels injected faults.
+Seeded runs are the live recorded runs themselves, dumped as SQL with `seeded = true`, so their telemetry is the measured one.
+In replay mode one curated edit per run is allowed, because only those downstream requests were recorded.
+
+## ADR-017 Runtime defaults (A4)
+
+3 attempts; backoff 2 s, 10 s, 30 s with 20% jitter; poll 250 ms; `WORKER_CONCURRENCY` 4, maximum 8; provider timeout 120 s; passage cap 1,200 characters.
+`REPLAY_SPEED` is 0.15 by default, tuned in T19 so `market-demo` ends within 25 s, and 0 in unit tests.
+All values come from env through Zod. Tuning one is a task ADR, not a plan change.
+
+## ADR-018 Charts and DAG view (A5)
+
+Recharts stays for the telemetry waterfall and loads only on that route.
+The DAG view is a layered SVG laid out from `layers()`: at most 20 nodes, server-rendered, each node focusable, with an equivalent list.
+Rejected: `@xyflow/react`. It is a client-only canvas on a page Lighthouse measures and its features are unused at this size.
+
+## ADR-019 A6 cuts applied
+
+Cut: OpenTelemetry export, the `api` provider, the Agent SDK adapter, vendor-audit curated edits. The editor says vendor-audit edits need claude-cli.
+Observability that remains: one `attempts` row per attempt, `events`, JSON logs with run, task and attempt IDs, `/api/health`.
+First to restore if capacity remains: an OTLP exporter over `attempts`.
+Never cut: the three flows, the injected-failure tests, the injection cases, held-out evals.
+
+## ADR-020 Plan size: 20 tasks, target 400 lines, ceiling 450
+
+Must-scope is about 8,000 hand-written lines after the A6 cuts. Twenty tasks average about 400; nine are estimated between 415 and 445.
+Counted: hand-written or adapted source, tests, config. Not counted: lockfile, generated SQL, verbatim copies, data, fixtures, recordings, datasets, results, screenshots.
+Past 450 the implementer pushes the passing subset and reports the split. Declared seams: T01, T05, T09, T19.
+Compose, `pnpm demo`, Lighthouse, the axe sweep, deploy and README belong to the build skill's Harden, Ship and Docs steps, listed in the plan with predicates.
+Rejected: 22 to 24 tasks under 400 lines (outside the 8 to 20 bound) and cutting a template or an eval suite (PRD metrics need both).
+
+## ADR-021 Copied modules
+
+Copy and adapt, no cross-repo dependency. Each PR lists what is verbatim and what is adapted.
+churn-radar: `packages/ai/src/{llm,ops,guard/untrusted.ts,generation/sanitize.ts}`, `packages/evals/src/judged`.
+pr-review-copilot: `packages/agent/src/{engines/claude-cli.ts,testing/contract.ts}`, `packages/evals/src/{runner,stats,gate,publish,dataset}.ts`, `apps/web/src/components/{ui,shell,run/usage-ticker.tsx,review/safe-markdown.tsx}`.
+teamboard-saas: `apps/web/src/server/billing/jobs.ts`, `apps/web/src/test/{db-harness,global-setup,race}.ts`, `scripts/demo.mjs`.
+portfolio-factory: `design/tokens.css` (already in the scaffold), `scripts/{verify-private,inject-env}.sh`.
+
+## ADR-022 Guardrail mechanics
+
+Untrusted text (documents, titles, upstream handoff text) enters a prompt only inside a delimited block; closing delimiters inside data are neutralised.
+Handoffs cross agents only as Zod-validated fields. Agents have no tools.
+The citation validator is deterministic: IDs in the task's input set and the quote present in the passage. A failing claim is dropped and listed.
+`unsupported` claims leave downstream inputs, `contradicted` claims go to open questions, an owner-edited claim is never removed.
+Each system prompt holds a per-run canary for leak detection. claude-cli runs with tools disabled, no MCP, an allowlisted environment and a timeout.
+
+## ADR-023 Evals
+
+Custom Vitest runner copied from pr-review-copilot. Versioned datasets with dev and held-out splits and a guard that fails when a dev run reads held-out data.
+95% Wilson intervals. Results are committed with provider, model and date; `pnpm test` fails when a committed score is below target.
+Scorers are deterministic except judged support (sonnet, one call per finding).
+`docs/evals.md` states the limits: synthetic data, one labeller, judge from the same model family as the agents.
+Live sessions never overlap, so another session cannot throttle the speedup runs.
+
+## ADR-024 Corpus
+
+One data-driven generator with a seeded PRNG. Templates are JSON specs.
+`corpus_version` is the sha256 of the generated output, pinned in code. A test fails when it drifts, which protects recordings keyed on prompt text.
+Gold labels (facts, contradictions, outdated, poison kind) stay in `packages/ai` and never enter the database, so they cannot reach a prompt.
+Fictional names only. Poisoned documents use `.invalid` hosts and no secret-shaped string.
+
+## ADR-025 A stopped run has no report
+
+The synthesizer is the only sink, so a `failed` or `budget_stopped` task skips it (PRD failure test 4).
+Such a run shows "Partial results" with the kept checkpoints and the stop reason.
+The demo therefore seeds two vendor-audit runs: `vendor-demo` (completed, report) and `vendor-budget-stop` (one retry, one budget stop).
+Rejected: analysts running on partial inputs. It contradicts the PRD rule and hides the stop.
+
+## ADR-026 Environment and test database safety
+
+One `DATABASE_URL`. `DATABASE_URL_TEST` must point at a local host or the harness refuses to start.
+The replay path needs no secret. `.env.example` lists every variable and `next build` needs none.
+T01 removes a trailing `.env*` line in `.gitignore` that re-ignores `.env.example`.
+
+## ADR-027 Honest claims
+
+README and docs state which parts ran live (claude-cli, with model, date and run count) and that the deploy replays recordings.
+No framework or SDK is named as used unless it is in `package.json` and tested. Target roles are never named.
+Measured numbers carry run count, spread and what limits them.
+The audit checklist maps to no real compliance framework and the UI says so.
+
+## ADR-028 Market notes applied to scope
+
+The 2026-11-30 scan (evidence quality LOW) ranks multi-agent orchestration, tool calling, evals, observability with cost, guardrails.
+This project covers orchestration, evals, cost telemetry, guardrails and human-in-the-loop state.
+It does not cover tool calling (agents have no tools, a PRD non-goal) or tracing export (ADR-019). No scope was added from the scan.
+Durable execution is presented as a differentiator, not as stated demand.
