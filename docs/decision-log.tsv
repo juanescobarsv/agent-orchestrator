@@ -1,0 +1,3 @@
+timestamp	phase	decision	why	evidence	result
+2026-12-01T00:14:37Z	scaffold	reuse market scan 2026-11-29 plus delta 2026-11-30	scan under 14 days old	registry/market/2026-11-30.md	ok
+2026-12-01T00:14:37Z	scaffold	scaffold without waiting on GitHub Actions gate	scaffold does not need CI; build stage gated separately	registry/owner-todo.md	ok
