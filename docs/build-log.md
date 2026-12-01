@@ -31,3 +31,4 @@ Architect wrote architecture.md, plan.md (20 tasks: T01-T04 foundation, then 5 w
 - T07 fix round 3: sanitizeMarkdown strips whole `!` runs before `[` and throws when 20 passes do not converge.
 - T10 fix round 1: researcher claim ids must match `/^[A-Za-z0-9_.:-]{1,64}$/` and be unique (bad replies get the single repair, then `invalid_output`); the critic throws `ExecutorError` on a malformed upstream id; the objective is wrapped as untrusted; passage and MAX_PASSAGES caps have tests; canary scope recorded in ADR-146.
 - T13: worker loop, plan commit, daily guard, worker process. Fixed commit usage validation; added mutation guards for fence, run lock and skip scope. Process executor wiring waits on T10 (#14).
+- T17: finding editor, curated edits (market-analysis research-1), diff from version history, `getEditContext` read query, e2e on the edit flow.

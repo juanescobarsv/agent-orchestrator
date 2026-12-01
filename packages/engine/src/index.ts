@@ -9,6 +9,7 @@ export * from "./db/schema";
 export * from "./edit";
 export * from "./events";
 export * from "./hash";
+export * from "./queries/edit-context";
 export * from "./queries/handoffs";
 export * from "./input-hash";
 export * from "./errors";

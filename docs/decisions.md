@@ -265,3 +265,7 @@ Analysis payloads have no provenance field, so only the schema check and invalid
 
 `taskInputHash` and `auditInputHashes` take `promptVersionOf(role)` because `engine` cannot import `ai`. Executors call the same function the audit uses, so the two cannot drift.
 Reference DAGs for the edit tests are a JSON fixture in `engine/src/testing`; a worker test fails when it differs from the plans in `ai`.
+
+## ADR-181 The edit action reads the run provider, not the environment
+
+`editCheckpointAction` takes the mode from `runs.provider` through `getEditContext`, so a changed env cannot reopen free text on a replay run. The author is fixed to `owner` and the input schema is strict, so a request body cannot name one. Payload JSON is capped at 100,000 characters. The diff compares each `human_edit` version with the one before it and takes its time from the `finding.edited` event.

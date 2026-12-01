@@ -1,7 +1,10 @@
-import { getCitedPassages, getTaskDetail } from "@orchestrator/engine";
+import { curatedEditsFor } from "@orchestrator/ai";
+import { getCitedPassages, getEditContext, getTaskDetail } from "@orchestrator/engine";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { EditDiff } from "@/components/edit/edit-diff";
+import { FindingEditor } from "@/components/edit/finding-editor";
 import { citationsOf } from "@/components/handoff/citations";
 import { HandoffView } from "@/components/handoff/handoff-view";
 import { PageBody, PageHeader } from "@/components/ui/page-header";
@@ -33,7 +36,8 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
   const { id, key } = parsed.data;
   const db = getDb();
   const detail = await getTaskDetail(db, id, key);
-  if (!detail) notFound();
+  const edit = await getEditContext(db, id, key);
+  if (!detail || !edit) notFound();
   const { task, attempts, current, versions } = detail;
   const passages = current ? await getCitedPassages(db, id, citationsOf(task.role, current.payload)) : {};
   return (
@@ -64,6 +68,21 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           <EmptyState title="No checkpoint yet">This task has not produced output.</EmptyState>
         )}
       </Panel>
+      <Panel title="Edit">
+        <FindingEditor
+          runId={id}
+          taskKey={key}
+          role={task.role}
+          taskStatus={task.status}
+          hasCheckpoint={current !== null}
+          runStatus={edit.run.status}
+          provider={edit.run.provider}
+          payload={current?.payload ?? null}
+          curated={curatedEditsFor(edit.run.template, key).map(({ id: cid, label }) => ({ id: cid, label }))}
+          editsInRun={edit.editsInRun}
+        />
+      </Panel>
+      <EditDiff history={edit.history} />
       <Panel title="Attempts" flush>
         {attempts.length ? (
           <ol aria-label="Attempts" className="divide-y divide-line">
