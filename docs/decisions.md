@@ -251,6 +251,22 @@ After `stopRun`, a failure never retries and a reclaimed expired lease never ret
 `canaryFor` hashes scenario id, template and corpus version, not the run id. Every run of one scenario carries the same canary.
 The eval scorers check outputs for the canary (plan, T10 leak check); a stable value lets them compare against a known string without reading run state. Architecture text that says "per-run" means per run configuration.
 Rejected: a per-run random canary. It needs storing and passing to the scorers, and fake-provider tests stop being deterministic.
+## ADR-166 The synthesizer reads researchers and critics directly
+
+Analyses cite `(taskKey, claimId)`, and a report citation needs the claim's passage and quote, so the synthesizer needs the researcher and critic handoffs. Both reference plans now make `synthesis` depend on every researcher and critic as well as the analysts. Workers pass direct dependencies only.
+The synthesizer sends only claims that analyses cite, contradicted claims and owner claims, capped at 60.
+Rejected: widening `Analysis` with citations (frozen contract) and a worker that passes transitive dependencies.
+
+## ADR-167 A lead plan that fails twice falls back to the reference plan
+
+The lead gets one repair carrying the `validatePlan` issues. A second invalid plan returns the template's reference plan with `source: "fallback"` and the usage of both calls. `Plan.source` is `model` or `fallback`; a valid lead plan is `model`. Only the task keyed `plan` may be a lead, and task keys must match the claim-id token pattern.
+The plan run budget bound is the sum of the reference plan's task budgets, because `TaskInput` carries no run budget; `materializePlan` still checks the real budget.
+
+## ADR-168 Prompt versions are per role
+
+`PROMPT_VERSIONS` replaces the single `PROMPT_VERSION`. `prompt.test.ts` pins a hash of each system prompt to `role@version`, so a prompt edit fails until the version is bumped and the table updated.
+The critic and researcher stay at `t10-v1` so their recorded replay keys do not change.
+
 ## ADR-171 Pause is a status flip under the run mutex
 
 `pauseRun` accepts only `running`, writes `run.pause_requested`, and writes `run.paused` in the same transaction when no task is `running`. Otherwise the run is `pausing` and the last commit or reclaim settles it to `paused` through `settleRun`.

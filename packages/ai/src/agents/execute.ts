@@ -9,9 +9,12 @@ import {
 } from "@orchestrator/shared";
 import { completeStructured, LlmError, type LlmProvider, type LlmUsage } from "../llm";
 import { costUsd } from "../ops";
-import { canaryFor, nonceFor, PROMPT_VERSION, systemPrompt } from "./prompt";
+import { canaryFor, nonceFor, PROMPT_VERSIONS, systemPrompt } from "./prompt";
+import { analyst } from "./roles/analyst";
 import { critic } from "./roles/critic";
+import { lead } from "./roles/lead";
 import { researcher } from "./roles/researcher";
+import { synthesizer } from "./roles/synthesizer";
 
 export interface RoleAgent {
   model: "haiku" | "sonnet";
@@ -19,10 +22,15 @@ export interface RoleAgent {
   prepare(
     input: TaskInput,
     nonce: string,
-  ): { user: string; schema: z.ZodType; finalize(data: unknown): Handoff };
+  ): {
+    user: string;
+    schema: z.ZodType;
+    finalize(data: unknown): Handoff;
+    fallback?(): Handoff;
+  };
 }
 
-const AGENTS: Partial<Record<Role, RoleAgent>> = { researcher, critic };
+const AGENTS: Record<Role, RoleAgent> = { lead, researcher, critic, analyst, synthesizer };
 
 const ZERO: LlmUsage = { inputTokens: 0, outputTokens: 0, cachedTokens: 0 };
 
@@ -33,7 +41,6 @@ export function createExecutor(deps: {
   return async (input, signal) => {
     const role = input.task.role;
     const agent = AGENTS[role];
-    if (!agent) throw new Error(`no agent for role ${role}`);
     const model = deps.models[agent.model];
     const toUsage = (u: LlmUsage): Usage => ({ ...u, costUsd: costUsd(model, u), model });
 
@@ -59,14 +66,14 @@ export function createExecutor(deps: {
     };
 
     const canary = canaryFor(input.run);
-    const { user, schema, finalize } = agent.prepare(input, nonceFor(input.run));
+    const { user, schema, finalize, fallback } = agent.prepare(input, nonceFor(input.run));
     try {
       const { data, usage } = await completeStructured(
         metered,
         {
           role,
           model,
-          promptVersion: PROMPT_VERSION,
+          promptVersion: PROMPT_VERSIONS[role],
           system: systemPrompt(role, canary),
           messages: [{ role: "user", content: user }],
           maxOutputTokens: agent.maxOutputTokens,
@@ -82,6 +89,8 @@ export function createExecutor(deps: {
       const code = signal.aborted ? "aborted" : error instanceof LlmError ? error.code : null;
       if (!code) throw error;
       const spent = (error instanceof LlmError && error.usage) || (calls ? total : null);
+      if (code === "invalid_output" && fallback && spent)
+        return { payload: fallback(), usage: toUsage(spent) };
       throw new ExecutorError(code, spent ? toUsage(spent) : null);
     }
   };

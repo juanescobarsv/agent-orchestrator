@@ -298,7 +298,9 @@ flowchart LR
   R --> C["critics - sonnet - CriticVerdict"]
   R --> A["analysts - sonnet - Analysis"]
   C --> A
-  A --> S["synthesizer - sonnet - Report"]
+  A --> S
+  R --> S
+  C --> S["synthesizer - sonnet - Report"]
   V1["citation validator"] -.-> R
   V2["verdict filter"] -.-> A
   V3["citation subset check"] -.-> S
@@ -310,7 +312,7 @@ flowchart LR
 | researcher | objective, passages of documents whose tags match the scope, each capped | `validateCitations`: IDs in the input set, quote in the passage. Failing claims move to `dropped` |
 | critic | one finding and its cited passages | exactly one verdict per claim ID |
 | analyst | findings and verdicts. `unsupported` claims removed unless `provenance = owner` | every row cites existing `(taskKey, claimId)` pairs |
-| synthesizer | analyses | citations are a subset of upstream citations; `contradicted` claims listed under open questions with both passages |
+| synthesizer | analyses, plus the findings and verdicts of every researcher and critic | citations are a subset of upstream citations; `contradicted` claims listed under open questions with both passages |
 
 `Plan.tasks` lists every task of the run. It includes the `plan` task itself (key `plan`, role `lead`) as the only source, so the reference plans count 15 and 16 tasks as in the PRD. Materialization skips the `plan` entry and researchers depend on it.
 

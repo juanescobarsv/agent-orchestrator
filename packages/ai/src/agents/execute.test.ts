@@ -75,11 +75,6 @@ describe("createExecutor", () => {
     expect(provider.requests.map((r) => r.model)).toEqual(["haiku-test", "sonnet-test"]);
   });
 
-  it("throws for a role without an agent", async () => {
-    const exec = createExecutor({ provider: createFakeProvider([]), models });
-    await expect(exec(base("lead"), signal())).rejects.toThrow(/no agent/);
-  });
-
   it("puts the canary and the data-block rule in every system prompt", async () => {
     const provider = createFakeProvider((r) =>
       ok(r.role === "critic" ? verdicts(["c1", "c2"]) : JSON.stringify({ claims: [claim("c1")] })),

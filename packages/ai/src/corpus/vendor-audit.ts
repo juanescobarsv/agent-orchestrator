@@ -66,7 +66,10 @@ export function vendorAuditPlan(spec: TemplateSpec = loadVendorAuditSpec()): Pla
       role: "synthesizer",
       objective: "Write the vendor audit report with citations and open questions.",
       scopeTags: [],
-      dependsOn: ANALYSES.map((_, i) => `analysis-${i + 1}`),
+      dependsOn: [
+        ...ANALYSES.map((_, i) => `analysis-${i + 1}`),
+        ...spec.segments.flatMap((_, i) => [`critic-${i + 1}`, `research-${i + 1}`]),
+      ],
       tokenBudget: BUDGETS.synthesizer,
     },
   ];

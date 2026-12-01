@@ -94,7 +94,17 @@
    "dependsOn": [
     "analysis-1",
     "analysis-2",
-    "analysis-3"
+    "analysis-3",
+    "critic-1",
+    "research-1",
+    "critic-2",
+    "research-2",
+    "critic-3",
+    "research-3",
+    "critic-4",
+    "research-4",
+    "critic-5",
+    "research-5"
    ]
   }
  ],
@@ -200,7 +210,19 @@
    "role": "synthesizer",
    "dependsOn": [
     "analysis-1",
-    "analysis-2"
+    "analysis-2",
+    "critic-1",
+    "research-1",
+    "critic-2",
+    "research-2",
+    "critic-3",
+    "research-3",
+    "critic-4",
+    "research-4",
+    "critic-5",
+    "research-5",
+    "critic-6",
+    "research-6"
    ]
   }
  ]
