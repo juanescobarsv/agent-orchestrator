@@ -245,3 +245,18 @@ The 50-run candidate query starved runs behind 50 runs that had due tasks but no
 
 After `stopRun`, a failure never retries and a reclaimed expired lease never retries, so in-flight work cannot strand the run. `claim` reclaims expired leases of `budget_stopped` runs but never claims tasks from them.
 `settleRun` no longer lets `budget_stopped` outrank `failed`: a stopped run whose in-flight attempt fails ends `failed`; otherwise it ends `budget_stopped`. This follows architecture section 5; acceptance 7 only requires one `run.completed`.
+
+## ADR-171 Pause is a status flip under the run mutex
+
+`pauseRun` accepts only `running`, writes `run.pause_requested`, and writes `run.paused` in the same transaction when no task is `running`. Otherwise the run is `pausing` and the last commit or reclaim settles it to `paused` through `settleRun`.
+`claim` already skips `pausing` and `paused` runs, so no new gate was added. Resume of a `running` run is a no-op with no event; other statuses throw `RunRejection`.
+
+## ADR-172 Edits copy the input hash and keep provenance of unchanged claims
+
+`editCheckpoint` stores `input_hash` of the superseded checkpoint, because an edit changes no input of the edited task. A researcher claim whose text and citations match the previous version keeps its provenance; every other claim becomes `owner`.
+Analysis payloads have no provenance field, so only the schema check and invalidation apply.
+
+## ADR-173 Input hash lives in the engine and takes the prompt version as a function
+
+`taskInputHash` and `auditInputHashes` take `promptVersionOf(role)` because `engine` cannot import `ai`. Executors call the same function the audit uses, so the two cannot drift.
+Reference DAGs for the edit tests are a JSON fixture in `engine/src/testing`; a worker test fails when it differs from the plans in `ai`.

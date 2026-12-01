@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import { RunRejection } from "../errors";
 import * as schema from "./schema";
 
 export type Db = NodePgDatabase<typeof schema>;
@@ -25,6 +26,6 @@ export function withTx<T>(db: Db, fn: (tx: Tx) => Promise<T>): Promise<T> {
 
 export async function lockRun(tx: Tx, runId: string) {
   const [run] = await tx.select().from(schema.runs).where(eq(schema.runs.id, runId)).for("update");
-  if (!run) throw new Error(`run ${runId} not found`);
+  if (!run) throw new RunRejection("not_found", `run ${runId} not found`);
   return run;
 }

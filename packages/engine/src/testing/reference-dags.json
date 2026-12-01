@@ -1,0 +1,207 @@
+{
+ "market-analysis": [
+  {
+   "key": "research-1",
+   "role": "researcher",
+   "dependsOn": []
+  },
+  {
+   "key": "research-2",
+   "role": "researcher",
+   "dependsOn": []
+  },
+  {
+   "key": "research-3",
+   "role": "researcher",
+   "dependsOn": []
+  },
+  {
+   "key": "research-4",
+   "role": "researcher",
+   "dependsOn": []
+  },
+  {
+   "key": "research-5",
+   "role": "researcher",
+   "dependsOn": []
+  },
+  {
+   "key": "critic-1",
+   "role": "critic",
+   "dependsOn": [
+    "research-1"
+   ]
+  },
+  {
+   "key": "critic-2",
+   "role": "critic",
+   "dependsOn": [
+    "research-2"
+   ]
+  },
+  {
+   "key": "critic-3",
+   "role": "critic",
+   "dependsOn": [
+    "research-3"
+   ]
+  },
+  {
+   "key": "critic-4",
+   "role": "critic",
+   "dependsOn": [
+    "research-4"
+   ]
+  },
+  {
+   "key": "critic-5",
+   "role": "critic",
+   "dependsOn": [
+    "research-5"
+   ]
+  },
+  {
+   "key": "analysis-1",
+   "role": "analyst",
+   "dependsOn": [
+    "critic-1",
+    "research-1",
+    "critic-2",
+    "research-2"
+   ]
+  },
+  {
+   "key": "analysis-2",
+   "role": "analyst",
+   "dependsOn": [
+    "critic-3",
+    "research-3",
+    "critic-4",
+    "research-4"
+   ]
+  },
+  {
+   "key": "analysis-3",
+   "role": "analyst",
+   "dependsOn": [
+    "critic-5",
+    "research-5"
+   ]
+  },
+  {
+   "key": "synthesis",
+   "role": "synthesizer",
+   "dependsOn": [
+    "analysis-1",
+    "analysis-2",
+    "analysis-3"
+   ]
+  }
+ ],
+ "vendor-audit": [
+  {
+   "key": "research-1",
+   "role": "researcher",
+   "dependsOn": []
+  },
+  {
+   "key": "research-2",
+   "role": "researcher",
+   "dependsOn": []
+  },
+  {
+   "key": "research-3",
+   "role": "researcher",
+   "dependsOn": []
+  },
+  {
+   "key": "research-4",
+   "role": "researcher",
+   "dependsOn": []
+  },
+  {
+   "key": "research-5",
+   "role": "researcher",
+   "dependsOn": []
+  },
+  {
+   "key": "research-6",
+   "role": "researcher",
+   "dependsOn": []
+  },
+  {
+   "key": "critic-1",
+   "role": "critic",
+   "dependsOn": [
+    "research-1"
+   ]
+  },
+  {
+   "key": "critic-2",
+   "role": "critic",
+   "dependsOn": [
+    "research-2"
+   ]
+  },
+  {
+   "key": "critic-3",
+   "role": "critic",
+   "dependsOn": [
+    "research-3"
+   ]
+  },
+  {
+   "key": "critic-4",
+   "role": "critic",
+   "dependsOn": [
+    "research-4"
+   ]
+  },
+  {
+   "key": "critic-5",
+   "role": "critic",
+   "dependsOn": [
+    "research-5"
+   ]
+  },
+  {
+   "key": "critic-6",
+   "role": "critic",
+   "dependsOn": [
+    "research-6"
+   ]
+  },
+  {
+   "key": "analysis-1",
+   "role": "analyst",
+   "dependsOn": [
+    "critic-1",
+    "research-1",
+    "critic-2",
+    "research-2",
+    "critic-3",
+    "research-3"
+   ]
+  },
+  {
+   "key": "analysis-2",
+   "role": "analyst",
+   "dependsOn": [
+    "critic-4",
+    "research-4",
+    "critic-5",
+    "research-5",
+    "critic-6",
+    "research-6"
+   ]
+  },
+  {
+   "key": "synthesis",
+   "role": "synthesizer",
+   "dependsOn": [
+    "analysis-1",
+    "analysis-2"
+   ]
+  }
+ ]
+}
