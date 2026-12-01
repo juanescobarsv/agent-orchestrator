@@ -10,7 +10,7 @@ Architect wrote architecture.md, plan.md (20 tasks: T01-T04 foundation, then 5 w
 | T01 | feat/t01-toolchain-shared-contracts | #3 | merged |
 | T02 | feat/t02-schema-db-runtime | #4 | merged |
 | T03 | feat/t03-corpus-seed | #5 | merged |
-| T04 | | | todo |
+| T04 | feat/t04-ui-shell | #6 | merged |
 | T05 | | | todo |
 | T06 | | | todo |
 | T07 | | | todo |
