@@ -99,14 +99,19 @@ export function editCheckpoint(db: Db, input: EditInput): Promise<EditResult> {
       payload: { key: task.key, version, changedClaims: changed },
     });
 
-    const { rows } = await tx.execute<{ id: string; key: string }>(sql`
-      update tasks set status = 'stale'
-      where status = 'succeeded' and id in (
+    const downstream = sql`(
         with recursive downstream(id) as (
           select task_id from task_deps where depends_on_task_id = ${task.id}
           union
           select d.task_id from task_deps d join downstream s on d.depends_on_task_id = s.id
-        ) select id from downstream)
+        ) select id from downstream)`;
+    // A ready dependent was promoted on the old inputs; blocked sends it back through promotion.
+    await tx.execute(
+      sql`update tasks set status = 'blocked' where status = 'ready' and id in ${downstream}`,
+    );
+    const { rows } = await tx.execute<{ id: string; key: string }>(sql`
+      update tasks set status = 'stale'
+      where status = 'succeeded' and id in ${downstream}
       returning id, key`);
     rows.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
     for (const row of rows) {

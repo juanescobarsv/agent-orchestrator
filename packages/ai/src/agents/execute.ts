@@ -27,6 +27,8 @@ export interface RoleAgent {
     schema: z.ZodType;
     finalize(data: unknown): Handoff;
     fallback?(): Handoff;
+    /** The handoff when there is nothing to ask the model, so no call is made. */
+    empty?: Handoff;
   };
 }
 
@@ -66,7 +68,8 @@ export function createExecutor(deps: {
     };
 
     const canary = canaryFor(input.run);
-    const { user, schema, finalize, fallback } = agent.prepare(input, nonceFor(input.run));
+    const { user, schema, finalize, fallback, empty } = agent.prepare(input, nonceFor(input.run));
+    if (empty) return { payload: empty, usage: toUsage(ZERO) };
     try {
       const { data, usage } = await completeStructured(
         metered,

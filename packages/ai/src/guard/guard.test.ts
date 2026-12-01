@@ -73,7 +73,11 @@ describe("validateCitations", () => {
 
   it("keeps a valid claim and drops outside-set IDs and absent quotes with reasons", () => {
     const { valid, dropped } = validateCitations(
-      [claim("ok", "d1", "grew 12%"), claim("ghost", "d99", "x"), claim("fake", "d1", "shrank by half")],
+      [
+        claim("ok", "d1", "grew 12%"),
+        claim("ghost", "d99", "x"),
+        claim("fake", "d1", "shrank by half"),
+      ],
       passages,
     );
     expect(valid.map((c) => c.id)).toEqual(["ok"]);

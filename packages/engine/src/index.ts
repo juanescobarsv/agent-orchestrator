@@ -22,5 +22,6 @@ export * from "./plan";
 export * from "./promote";
 export * from "./queue";
 export * from "./runs";
+export * from "./seed-runs";
 export * from "./settle";
 export * from "./worker";

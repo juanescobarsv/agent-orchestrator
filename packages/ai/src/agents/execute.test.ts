@@ -198,7 +198,9 @@ describe("createExecutor", () => {
     };
     const input = base("critic", { deps: [{ key: "r1", role: "researcher", payload: poisoned }] });
     const provider = createFakeProvider([ok(verdicts(["claim 1"]))]);
-    const err = await createExecutor({ provider, models })(input, signal()).catch((e: unknown) => e);
+    const err = await createExecutor({ provider, models })(input, signal()).catch(
+      (e: unknown) => e,
+    );
     expect(err).toBeInstanceOf(ExecutorError);
     expect((err as ExecutorError).code).toBe("invalid_output");
     expect(provider.requests).toHaveLength(0);
@@ -260,5 +262,16 @@ describe("createExecutor", () => {
     await expect(
       createExecutor({ provider, models })(base("researcher"), signal()),
     ).rejects.toMatchObject({ code: "timeout", usage: null });
+  });
+
+  it("gives a critic with no claims an empty verdict list without a model call", async () => {
+    const provider = createFakeProvider([]);
+    const noClaims = base("critic", {
+      deps: [{ key: "research-1", role: "researcher", payload: { claims: [], dropped: [] } }],
+    });
+    const out = await createExecutor({ provider, models })(noClaims, signal());
+    expect(out.payload).toEqual({ verdicts: [] });
+    expect(out.usage).toMatchObject({ inputTokens: 0, outputTokens: 0, costUsd: 0 });
+    expect(provider.requests).toHaveLength(0);
   });
 });

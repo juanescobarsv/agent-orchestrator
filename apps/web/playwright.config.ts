@@ -1,21 +1,18 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = Number(process.env.E2E_PORT ?? 3100);
-const ORIGIN = `http://127.0.0.1:${PORT}`;
-
-/** e2e runs against a production build (`pnpm build` first). */
+/**
+ * Each spec file runs in one worker against its own stack (see e2e/harness.ts), so specs
+ * never share a database. Global setup builds the production bundle unless E2E_SKIP_BUILD=1.
+ */
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: true,
+  testMatch: "**/*.spec.ts",
+  globalSetup: "./e2e/global-setup.ts",
+  fullyParallel: false,
+  workers: process.env.CI ? 2 : 3,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  retries: 0,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL: ORIGIN, trace: "retain-on-failure" },
+  use: { trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: `pnpm start --port ${PORT} --hostname 127.0.0.1`,
-    url: ORIGIN,
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
 });

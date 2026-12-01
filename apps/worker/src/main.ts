@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createExecutor } from "@orchestrator/ai";
+import { createExecutor, withScenarios } from "@orchestrator/ai";
 import { createDb } from "@orchestrator/engine";
 import { createLogger, parseEnv } from "@orchestrator/shared";
 import { drainOn, runProcess } from "./runtime";
@@ -21,7 +21,7 @@ async function main(): Promise<void> {
       workerId,
       signal: controller.signal,
       makeExecutor: (provider) =>
-        createExecutor({ provider, models: { haiku: "haiku", sonnet: "sonnet" } }),
+        withScenarios(createExecutor({ provider, models: { haiku: "haiku", sonnet: "sonnet" } })),
     });
   } finally {
     await handle.pool.end();

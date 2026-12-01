@@ -311,3 +311,23 @@ The drain route requires an `Origin` header equal to the request host (403 other
 ## ADR-181 The edit action reads the run provider, not the environment
 
 `editCheckpointAction` takes the mode from `runs.provider` through `getEditContext`, so a changed env cannot reopen free text on a replay run. The author is fixed to `owner` and the input schema is strict, so a request body cannot name one. Payload JSON is capped at 100,000 characters. The diff compares each `human_edit` version with the one before it and takes its time from the `finding.edited` event.
+
+## ADR-191 Each e2e spec file gets its own database, server and replay worker
+
+Global setup builds the app, creates a database, runs `pnpm db:migrate` and `pnpm db:seed` on it, and each spec file clones it as a template. A spec file starts `next start` on a free port and one replay worker (`AI_PROVIDER=replay`), and drops everything afterwards. Playwright loads specs as CommonJS and cannot load `import.meta` from the engine, so database create and drop run in a child process (`e2e/support/db-admin.mts`) and the seed path helper lives in the worker, not the engine. The spec files that seed states by hand run without a worker.
+
+## ADR-192 Latency is stamped in the browser and compared with `events.at`
+
+A MutationObserver installed before page scripts records when each event row, the planned graph and the running task rows first appear. `live-latency` compares each row with its `events.at` over 60 events from one `market-demo` run: p95 390 ms, max 696 ms, against a 1 s limit (one local run). `market-demo` ended in 11.4 s at the default `REPLAY_SPEED` 0.15, against the 25 s limit, so the default is unchanged and the frozen env files stay untouched.
+
+## ADR-193 An edit returns ready dependents to blocked
+
+The e2e pause-edit-resume spec failed in 3 of 8 runs: a downstream task that was already `ready` when the owner edited a finding was claimed on resume with stale inputs and missed its recording. `editCheckpoint` only marked `succeeded` dependents stale. It now also sets `ready` dependents to `blocked`, so promotion waits for the re-run inputs; a failing engine test came first. The spec asserts "edited by owner" on the finding view and the version history, because the report page does not show claim provenance.
+
+## ADR-194 Recorded runs ship as one idempotent SQL file
+
+`pnpm record --dump-seed` writes the newest seeded run of each scenario as `insert ... on conflict do nothing` statements; `pnpm db:seed` applies them after the corpus. Recordings carry provider, model and date and are merged by replay key; a key present in two files must hold the same response. `pnpm record --scenario <id> --edit <id>` writes an edit branch file that holds only the requests the base file lacks.
+
+## ADR-195 The e2e job runs once per pull request
+
+The `e2e` job in `ci.yml` runs on `pull_request` only, with 2 Playwright workers and traces uploaded on failure. A workflow cannot mark itself required: the owner adds the `e2e` check to the branch protection rules.

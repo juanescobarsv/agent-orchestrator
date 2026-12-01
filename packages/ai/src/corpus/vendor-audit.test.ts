@@ -95,10 +95,11 @@ describe("reference plans pass validatePlan", () => {
 });
 
 describe("vendor scenarios", () => {
-  it("vendor-demo has one timeout and vendor-budget-stop has one task budget override", () => {
+  it("vendor-demo has no faults and vendor-budget-stop has one timeout and one task budget override", () => {
     const byId = Object.fromEntries(VENDOR_SCENARIOS.map((s) => [s.id, s]));
-    expect(byId["vendor-demo"]?.faults).toHaveLength(1);
-    expect(byId["vendor-demo"]?.faults[0]?.code).toBe("timeout");
+    expect(byId["vendor-demo"]?.faults).toHaveLength(0);
+    expect(byId["vendor-budget-stop"]?.faults).toHaveLength(1);
+    expect(byId["vendor-budget-stop"]?.faults[0]?.code).toBe("timeout");
     expect(Object.keys(byId["vendor-budget-stop"]?.taskBudgetOverrides ?? {})).toHaveLength(1);
     const keys = new Set(vendorAuditPlan().tasks.map((t) => t.key));
     for (const s of VENDOR_SCENARIOS) {

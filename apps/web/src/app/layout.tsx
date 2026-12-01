@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
+import { recordingDate } from "@orchestrator/ai";
 import { getEnv } from "@orchestrator/shared";
 import { Badges } from "@/components/shell/badges";
 import { Nav } from "@/components/shell/nav";
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const provider = getEnv().AI_PROVIDER;
   return (
     <html
       lang="en"
@@ -39,7 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Nav />
         </div>
         <div id="content" tabIndex={-1} className="flex min-w-0 flex-col outline-none">
-          <Badges provider={getEnv().AI_PROVIDER} />
+          <Badges provider={provider} recordedOn={provider === "replay" ? recordingDate() : null} />
           {children}
         </div>
       </body>

@@ -12,6 +12,7 @@ import {
 import { corpusManifest, TEMPLATE_REGISTRY, type CorpusTemplate } from "../../corpus";
 import { wrapUntrusted } from "../../guard";
 import { CLAIM_ID, corpusOf } from "../inputs";
+import { canonicalizeKeys } from "../plan-keys";
 import type { RoleAgent } from "../execute";
 
 export const LEAD_MIN_TASKS = 6;
@@ -78,7 +79,10 @@ export const lead: RoleAgent = {
     return {
       user,
       schema,
-      finalize: (data: unknown): Handoff => ({ source: "model", tasks: (data as Plan).tasks }),
+      finalize: (data: unknown): Handoff => ({
+        source: "model",
+        tasks: canonicalizeKeys((data as Plan).tasks),
+      }),
       fallback: (): Handoff => reference,
     };
   },

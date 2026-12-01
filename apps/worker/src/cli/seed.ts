@@ -1,5 +1,6 @@
 import { generateCorpus, TEMPLATE_REGISTRY, type CorpusTemplate } from "@orchestrator/ai";
-import { createDb, seedCorpus } from "@orchestrator/engine";
+import { applySeededRuns, createDb, seedCorpus } from "@orchestrator/engine";
+import { SEED_SQL_PATH } from "../seed-path";
 
 async function main(): Promise<void> {
   const url = process.env.DATABASE_URL;
@@ -13,6 +14,8 @@ async function main(): Promise<void> {
         `${template} ${corpus.corpusVersion}: inserted ${inserted.documents} documents, ${inserted.passages} passages`,
       );
     }
+    await applySeededRuns(pool, SEED_SQL_PATH);
+    console.log("seeded recorded runs applied");
   } finally {
     await pool.end();
   }

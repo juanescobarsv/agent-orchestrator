@@ -1,25 +1,16 @@
-import { appendEvent, createDb, createRun, type DbHandle } from "@orchestrator/engine";
+import { appendEvent, createRun } from "@orchestrator/engine";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, withStack } from "./harness";
 
-const url = process.env.DATABASE_URL;
-let handle: DbHandle;
-
-test.skip(!url, "DATABASE_URL is required");
-test.beforeAll(() => {
-  handle = createDb(url as string, { max: 2 });
-});
-test.afterAll(async () => {
-  await handle?.pool.end();
-});
+const stack = withStack({ worker: false });
 
 async function newRun(status: string) {
-  const { runId } = await createRun(handle.db, {
+  const { runId } = await createRun(stack.handle.db, {
     template: "market-analysis",
     corpusVersion: "e2e",
     provider: "replay",
   });
-  await handle.pool.query("update runs set status = $1 where id = $2", [status, runId]);
+  await stack.handle.pool.query("update runs set status = $1 where id = $2", [status, runId]);
   return runId;
 }
 
@@ -35,7 +26,7 @@ test("a running run shows new events live, pauses, resumes and links to the repo
     `/runs/${runId}/report`,
   );
 
-  await appendEvent(handle.db, { runId, type: "lease.expired" });
+  await appendEvent(stack.handle.db, { runId, type: "lease.expired" });
   await expect(feed.getByRole("listitem")).toHaveCount(2);
   await expect(feed).toContainText("lease.expired");
 
@@ -77,7 +68,7 @@ test("the live endpoint 404s for an unknown run, 400s for a bad cursor, and drai
   const live = await request.get(`/api/runs/${runId}/live?after=0`);
   expect((await live.json()).events.length).toBeGreaterThan(0);
   const drain = await request.post(`/api/runs/${runId}/drain`, {
-    headers: { origin: "http://127.0.0.1:3100" },
+    headers: { origin: stack.origin },
   });
   expect(drain.status()).toBe(404);
 });

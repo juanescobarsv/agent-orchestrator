@@ -167,7 +167,7 @@ export function createClaudeCliProvider(config: ClaudeCliConfig): LlmProvider {
           buildClaudeArgs(req.model, systemFile),
           {
             cwd,
-            env: buildChildEnv(config.env ?? {}),
+            env: buildChildEnv(config.env ?? process.env),
             stdin: renderPrompt(req),
             timeoutMs: config.timeoutMs,
           },

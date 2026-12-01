@@ -104,9 +104,12 @@ function salvageUsage(raw: unknown): Usage | null {
   };
 }
 
-function failureOf(error: unknown, usage: Usage | null): { code: ErrorCode; usage: Usage | null } {
+function failureOf(
+  error: unknown,
+  usage: Usage | null,
+): { code: ErrorCode; usage: Usage | null; injected?: boolean } {
   if (error instanceof ExecutorError) {
-    return { code: error.code, usage: salvageUsage(error.usage) ?? usage };
+    return { code: error.code, usage: salvageUsage(error.usage) ?? usage, injected: error.injected };
   }
   if (error instanceof PlanInvalid || (error as Error)?.name === "ZodError") {
     return { code: "invalid_output", usage };
@@ -172,7 +175,7 @@ export async function runWorker(options: RunWorkerOptions): Promise<void> {
           outcome = await commitFailure(
             db,
             lease,
-            { errorCode: failure.code, usage: failure.usage },
+            { errorCode: failure.code, usage: failure.usage, injected: failure.injected },
             config,
           );
         } catch (commitError) {

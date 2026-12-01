@@ -48,6 +48,7 @@ export class ExecutorError extends Error {
     readonly code: ErrorCode,
     readonly usage: Usage | null = null,
     message: string = code,
+    readonly injected: boolean = false,
   ) {
     super(message);
     this.name = "ExecutorError";

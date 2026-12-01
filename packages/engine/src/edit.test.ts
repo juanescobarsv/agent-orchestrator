@@ -155,6 +155,22 @@ describe.skipIf(!hasDb)("editCheckpoint", () => {
     ).toEqual(["an", "an2"]);
   });
 
+  it("returns a ready dependent to blocked so it cannot be claimed on stale inputs", async () => {
+    const { run, idOf } = await pausedWithGate([
+      ...diamond,
+      { key: "fin", role: "synthesizer", dependsOn: ["an", "cr"] },
+    ]);
+    await t.pool.query(
+      "update tasks set status = 'ready', current_checkpoint_id = null where id = $1",
+      [idOf("fin")],
+    );
+    await edit(run.id, "r1", editedPayload("researcher", "r1"));
+    const rows = new Map((await taskRows(t.db, run.id)).map((r) => [r.key, r.status]));
+    expect(rows.get("an")).toBe("stale");
+    expect(rows.get("fin")).toBe("blocked");
+    expect(rows.get("cr")).toBe("succeeded");
+  });
+
   it("keeps the previous provenance of a claim that did not change", async () => {
     const { run, idOf } = await pausedWithGate(diamond);
     const unchanged = payloadFor("researcher", "r1");

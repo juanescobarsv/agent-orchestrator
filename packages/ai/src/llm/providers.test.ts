@@ -117,6 +117,22 @@ describe("claude-cli against a stub binary", () => {
     expect(await code(provider(join(dir, "absent")).complete(req))).toBe("cli_missing");
   });
 
+  it("falls back to the parent environment, so a binary is found on PATH", async () => {
+    const bin = await stub("on-path.sh", `cat >/dev/null; printf '%s' '${OK_JSON}'`);
+    const before = process.env.PATH;
+    process.env.PATH = `${dir}:${before}`;
+    try {
+      const res = await createClaudeCliProvider({
+        binary: "on-path.sh",
+        timeoutMs: 10_000,
+      }).complete(req);
+      expect(res.text).toBe("stub reply");
+    } finally {
+      process.env.PATH = before;
+    }
+    expect(bin).toContain("on-path.sh");
+  });
+
   it("keeps stderr out of the error message", async () => {
     const leak = ["sk", "ant", "leak"].join("-");
     const bin = await stub("leak.sh", `echo ${leak} >&2; exit 4`);

@@ -80,9 +80,9 @@ export const VENDOR_SCENARIOS: Scenario[] = [
   {
     id: "vendor-demo",
     template: "vendor-audit",
-    label: "Vendor audit with one injected timeout",
+    label: "Vendor audit",
     runTokenBudget: 450_000,
-    faults: [{ taskKey: "research-3", attemptNo: 1, code: "timeout" }],
+    faults: [],
     taskBudgetOverrides: {},
     recorded: true,
   },
@@ -91,8 +91,8 @@ export const VENDOR_SCENARIOS: Scenario[] = [
     template: "vendor-audit",
     label: "Vendor audit stopped by a task budget",
     runTokenBudget: 450_000,
-    faults: [],
+    faults: [{ taskKey: "research-3", attemptNo: 1, code: "timeout" }],
     taskBudgetOverrides: { "research-2": 1_500 },
-    recorded: false,
+    recorded: true,
   },
 ].map((s) => scenarioSchema.parse(s));

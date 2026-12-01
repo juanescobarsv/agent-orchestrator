@@ -3,7 +3,9 @@ import {
   createClaudeCliProvider,
   createExecutor,
   createReplayProvider,
+  loadRecordings,
   withBudget,
+  withScenarios,
   type LlmProvider,
 } from "@orchestrator/ai";
 import { createDailyGuard, getRunSnapshot, runWorker } from "@orchestrator/engine";
@@ -18,7 +20,10 @@ function buildExecutor(): TaskExecutor {
   let provider: LlmProvider;
   switch (env.AI_PROVIDER) {
     case "replay":
-      provider = withBudget(createReplayProvider({ recordings: {}, speed: env.REPLAY_SPEED }), guard);
+      provider = withBudget(
+        createReplayProvider({ recordings: loadRecordings(), speed: env.REPLAY_SPEED }),
+        guard,
+      );
       break;
     case "claude-cli":
       provider = withBudget(createClaudeCliProvider({ timeoutMs: env.PROVIDER_TIMEOUT_MS }), guard);
@@ -26,7 +31,7 @@ function buildExecutor(): TaskExecutor {
     case "fake":
       throw new Error("the request driver does not run the fake provider");
   }
-  return createExecutor({ provider, models: { haiku: "haiku", sonnet: "sonnet" } });
+  return withScenarios(createExecutor({ provider, models: { haiku: "haiku", sonnet: "sonnet" } }));
 }
 
 export async function drainRun(

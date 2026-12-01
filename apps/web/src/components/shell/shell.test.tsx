@@ -70,5 +70,11 @@ describe("Nav and Badges", () => {
     render(<Badges provider="replay" />);
     expect(screen.getByText("Synthetic data")).toBeInTheDocument();
     expect(screen.getByText("AI: replay")).toBeInTheDocument();
+    expect(screen.queryByText(/^Recorded /)).not.toBeInTheDocument();
+  });
+
+  it("names the recording date when one is given", () => {
+    render(<Badges provider="replay" recordedOn="2026-12-01" />);
+    expect(screen.getByText("Recorded 2026-12-01")).toBeInTheDocument();
   });
 });

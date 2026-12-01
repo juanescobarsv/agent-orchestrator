@@ -1,4 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, withStack } from "./harness";
+
+withStack({ worker: false });
 
 test("home page loads", async ({ page }) => {
   await page.goto("/");

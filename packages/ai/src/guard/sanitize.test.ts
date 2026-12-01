@@ -80,12 +80,16 @@ describe("sanitizeMarkdown rendered output", () => {
 });
 
 describe("sanitizeMarkdown on pathological input", () => {
-  it("handles unbalanced bracket runs without exponential backtracking", { timeout: 15_000 }, () => {
-    const text = "![[" + "[[a]".repeat(40) + "x";
-    const start = performance.now();
-    sanitizeMarkdown(text);
-    expect(performance.now() - start).toBeLessThan(1_500);
-  });
+  it(
+    "handles unbalanced bracket runs without exponential backtracking",
+    { timeout: 15_000 },
+    () => {
+      const text = "![[" + "[[a]".repeat(40) + "x";
+      const start = performance.now();
+      sanitizeMarkdown(text);
+      expect(performance.now() - start).toBeLessThan(1_500);
+    },
+  );
 
   it("still strips an image whose alt text has brackets", () => {
     expect(sanitizeMarkdown(`![a [b] c](${url})`)).not.toContain(host);

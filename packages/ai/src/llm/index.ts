@@ -6,3 +6,5 @@ export * from "./recorder";
 export * from "./providers/fake";
 export * from "./providers/replay";
 export * from "./providers/claude-cli";
+export * from "./recording-files";
+export * from "./recordings";

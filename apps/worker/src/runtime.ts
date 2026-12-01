@@ -1,6 +1,7 @@
 import {
   createClaudeCliProvider,
   createReplayProvider,
+  loadRecordings,
   withBudget,
   type LlmProvider,
   type Recordings,
@@ -8,7 +9,11 @@ import {
 import { createDailyGuard, runWorker, type Db, type DbHandle } from "@orchestrator/engine";
 import type { Env, TaskExecutor } from "@orchestrator/shared";
 
-export function buildProvider(env: Env, db: Db, recordings: Recordings = {}): LlmProvider {
+export function buildProvider(
+  env: Env,
+  db: Db,
+  recordings: Recordings = loadRecordings(),
+): LlmProvider {
   const guard = createDailyGuard(db, "app", env.DAILY_LLM_CALL_LIMIT);
   switch (env.AI_PROVIDER) {
     case "replay":

@@ -21,7 +21,11 @@ export const critic: RoleAgent = {
     const { claims } = parsed.data;
     const ids = claims.map((c) => c.id);
     if (!ids.every((id) => CLAIM_ID.test(id)))
-      throw new ExecutorError("invalid_output", null, "researcher finding has a malformed claim id");
+      throw new ExecutorError(
+        "invalid_output",
+        null,
+        "researcher finding has a malformed claim id",
+      );
     const passages = passagesCited(
       input.run.template as CorpusTemplate,
       claims.flatMap((c) => c.citations),
@@ -47,6 +51,7 @@ export const critic: RoleAgent = {
     return {
       user,
       schema,
+      ...(claims.length === 0 ? { empty: { verdicts: [] } } : {}),
       finalize(data: unknown): Handoff {
         const { verdicts } = data as {
           verdicts: {
