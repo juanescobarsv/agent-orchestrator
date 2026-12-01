@@ -17,3 +17,4 @@ timestamp	phase	decision	why	evidence	result
 2026-12-01T06:36:37Z	gate	T07 merged after 4th narrow fix (reviewer-measured); T11 merged; fan-out T10 T12 T13, T15 re-gate	PR #9 #12	ok	merged
 2026-12-01T07:10:00Z	fix	T13 round 1: gate plan materialization on key plan; salvage invalid usage; bucket live renamed to app	PR #16 security review	commit.ts, worker.ts, daily-budget.ts	ok
 2026-12-01T07:27:42Z	gate	T10 T12 T13 T15 merged after fix rounds (ReDoS, nested plan, claim ids); wave 4 started T14 T16 T17 T18	PR #14 #15 #16 #13	ok	merged
+2026-12-01T08:18:12Z	gate	T14 T17 merged; #19 conflict twice (GitHub ignores merge=union); T18 CI red despite agent claim, redispatched	PR #17 #18 #19 #20	open	ok
