@@ -15,9 +15,9 @@ Architect wrote architecture.md, plan.md (20 tasks: T01-T04 foundation, then 5 w
 | T06 | feat/t06-queue | #7 | merged |
 | T07 | feat/t07-llm-layer | #9 | open |
 | T08 | feat/t08-telemetry | #10 | merged |
-| T09 | | | todo |
+| T09 | feat/t09-fenced-commit | #11 | merged |
 | T10 | | | todo |
-| T11 | | | todo |
+| T11 | feat/t11-run-detail | #12 | open |
 | T12 | | | todo |
 | T13 | | | todo |
 | T14 | | | todo |

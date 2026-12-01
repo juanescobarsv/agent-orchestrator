@@ -10,3 +10,5 @@ timestamp	phase	decision	why	evidence	result
 2026-12-01T02:22:23Z	gate	T07 changes requested by code+security review: sanitizeMarkdown reference images, trivial citation quotes	PR #9	fix round 1
 2026-12-01T02:34:44Z	gate	T06 and T08 merged after fix round 1 (lock/tx tests; injected contract, negative test). T07 sizes exceed ceiling; exception recorded	PR #7 #10	ok
 2026-12-01T02:34:44Z	note	T09 inherits: candidateRunIds limit 50 starvation, hashJson Date/Map/Set, createRunInput provider/tokenBudget bounds; T08 404 returns 200 (known)	review PR #7 #10	open
+2026-12-01T05:43:26Z	gate	T07 blocked: gate failed 3 times (sanitizer AC8: non-http links in reference defs, HTML strip deletes text); stopped per skill rule, no 4th round	PR #9 review at 1646e2e	blocked
+2026-12-01T05:58:56Z	gate	T09 merged after fix round 1 (stopped-run settle, fence/reclaim mutation tests, ADR-144); T12/T13 note: startRun has no run cap	PR #11	ok
