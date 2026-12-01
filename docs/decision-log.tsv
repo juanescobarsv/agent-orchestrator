@@ -21,3 +21,4 @@ timestamp	phase	decision	why	evidence	result
 2026-12-01T07:42:54Z	gap	runWorker awaits claim() with no catch, so a database error from claim ends the worker process (exit 1); a pool idle-client error is also unhandled. Tests-only task, left open for a worker-loop retry	packages/engine/src/worker.ts claim call in the main loop	T18	open
 2026-12-01T07:42:54Z	phase	T18 scope split: items 1-7 and 9 shipped; item 8 (bench CLI, speedup.json) deferred to T20 to stay under 450 lines	diff stat of the T18 PR	T18	open
 2026-12-01T08:18:12Z	gate	T14 T17 merged; #19 conflict twice (GitHub ignores merge=union); T18 CI red despite agent claim, redispatched	PR #17 #18 #19 #20	open	ok
+2026-12-01T08:56:36Z	gate	T16 T18 merged; T18 57P01 flake fixed in db-harness (pool.end resolved before sockets closed), 2 green runs; wave 5 T19 T20 started	PR #19 #20	ok	merged
