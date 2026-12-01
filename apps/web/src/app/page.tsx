@@ -1,10 +1,19 @@
-import { RUN_STATUSES } from "@orchestrator/shared";
+import { listRuns } from "@orchestrator/engine";
+import { PageBody, PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
+import { getDb } from "@/server/db";
+import { RunList } from "./run-list";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const runs = await listRuns(getDb());
   return (
-    <main className="p-8">
-      <h1 className="text-xl font-semibold">Agent Orchestrator</h1>
-      <p className="text-text-2">Run states: {RUN_STATUSES.join(", ")}</p>
-    </main>
+    <PageBody>
+      <PageHeader title="Runs" meta={`${runs.length} shown`} />
+      <Panel title="Recent runs" flush>
+        <RunList runs={runs} now={new Date()} />
+      </Panel>
+    </PageBody>
   );
 }

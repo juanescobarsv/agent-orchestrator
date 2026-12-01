@@ -7,8 +7,15 @@ export type Db = NodePgDatabase<typeof schema>;
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 export type DbHandle = { db: Db; pool: Pool };
 
-export function createDb(url: string, opts: { max?: number } = {}): DbHandle {
-  const pool = new Pool({ connectionString: url, max: opts.max ?? 10 });
+export function createDb(
+  url: string,
+  opts: { max?: number; connectionTimeoutMillis?: number } = {},
+): DbHandle {
+  const pool = new Pool({
+    connectionString: url,
+    max: opts.max ?? 10,
+    connectionTimeoutMillis: opts.connectionTimeoutMillis,
+  });
   return { db: drizzle(pool, { schema }), pool };
 }
 
