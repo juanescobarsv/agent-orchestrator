@@ -8,3 +8,5 @@ timestamp	phase	decision	why	evidence	result
 2026-12-01T02:06:38Z	gate	T04 merged after code review + e2e-verifier; fix round 1 (e2e locator, pool timeout). Foundation complete	PR #6	ok
 2026-12-01T02:22:23Z	gate	T05 merged (size 582 vs 450 ceiling, split point not used). Follow-ups for T13: duplicate_dependency rule, depth-calc test gap	PR #8	ok
 2026-12-01T02:22:23Z	gate	T07 changes requested by code+security review: sanitizeMarkdown reference images, trivial citation quotes	PR #9	fix round 1
+2026-12-01T02:34:44Z	gate	T06 and T08 merged after fix round 1 (lock/tx tests; injected contract, negative test). T07 sizes exceed ceiling; exception recorded	PR #7 #10	ok
+2026-12-01T02:34:44Z	note	T09 inherits: candidateRunIds limit 50 starvation, hashJson Date/Map/Set, createRunInput provider/tokenBudget bounds; T08 404 returns 200 (known)	review PR #7 #10	open
