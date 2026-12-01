@@ -77,6 +77,7 @@ type TaskExecutor = (input: TaskInput, signal: AbortSignal) => Promise<TaskOutpu
 - Attempt: `running`, `succeeded`, `failed`, `abandoned`, `budget_stopped`.
 - Checkpoint kind: `agent_output`, `human_edit`. Role: `lead`, `researcher`, `critic`, `analyst`, `synthesizer`.
 - Event type: `run.created`, `plan.created`, `task.claimed`, `checkpoint.written`, `attempt.failed`, `lease.expired`, `task.skipped`, `budget.stopped`, `run.pause_requested`, `run.paused`, `run.resumed`, `finding.edited`, `task.invalidated`, `run.completed`.
+- `attempt.failed` payload carries `injected: true` when the failure came from a scenario fault (`withFaults`); telemetry reads it to label the bar "injected fault".
 - Error code: `timeout`, `rate_limited`, `cli_missing`, `non_zero_exit`, `invalid_output`, `budget_exceeded`, `replay_miss`, `daily_limit`, `aborted`. All retry with backoff except `budget_exceeded`, `replay_miss` and `daily_limit`.
 
 ```mermaid
