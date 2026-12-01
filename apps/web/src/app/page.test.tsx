@@ -6,6 +6,6 @@ describe("Home", () => {
   it("renders the title and run states", () => {
     render(<Home />);
     expect(screen.getByRole("heading", { name: "Agent Orchestrator" })).toBeInTheDocument();
-    expect(screen.getByText(/succeeded/)).toBeInTheDocument();
+    expect(screen.getByText(/budget_stopped/)).toBeInTheDocument();
   });
 });

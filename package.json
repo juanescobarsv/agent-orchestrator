@@ -27,7 +27,9 @@
   "license": "MIT",
   "private": true,
   "packageManager": "pnpm@12.25.1",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
@@ -35,6 +37,13 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "test:e2e": "turbo run test:e2e",
+    "db:migrate": "pnpm --filter @orchestrator/engine db:migrate",
+    "db:seed": "pnpm --filter @orchestrator/worker seed",
+    "worker": "pnpm --filter @orchestrator/worker start",
+    "record": "pnpm --filter @orchestrator/worker record",
+    "bench": "pnpm --filter @orchestrator/worker bench",
+    "eval": "pnpm --filter @orchestrator/evals eval",
+    "demo": "echo 'demo is added in the Harden step' && exit 1",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
