@@ -16,12 +16,12 @@ Architect wrote architecture.md, plan.md (20 tasks: T01-T04 foundation, then 5 w
 | T07 | feat/t07-llm-layer | #9 | merged |
 | T08 | feat/t08-telemetry | #10 | merged |
 | T09 | feat/t09-fenced-commit | #11 | merged |
-| T10 | feat/t10-agents-i | | in progress |
+| T10 | feat/t10-agents-i | #14 | open |
 | T11 | feat/t11-run-detail | #12 | merged |
-| T12 | feat/t12-handoff-report | | in progress |
-| T13 | feat/t13-worker-loop | | in progress |
+| T12 | feat/t12-handoff-report | #15 | open |
+| T13 | feat/t13-worker-loop | #16 | open |
 | T14 | | | todo |
-| T15 | feat/t15-pause-resume | #13 | open |
+| T15 | feat/t15-pause-resume | #13 | merged |
 | T16 | | | todo |
 | T17 | | | todo |
 | T18 | | | todo |
