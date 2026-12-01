@@ -8,7 +8,7 @@ Architect wrote architecture.md, plan.md (20 tasks: T01-T04 foundation, then 5 w
 | Task | Branch | PR | Status |
 |---|---|---|---|
 | T01 | feat/t01-toolchain-shared-contracts | #3 | merged |
-| T02 | | | todo |
+| T02 | feat/t02-schema-db-runtime | | in review |
 | T03 | | | todo |
 | T04 | | | todo |
 | T05 | | | todo |

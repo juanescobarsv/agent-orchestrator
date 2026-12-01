@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-const isLocalUrl = (value: string): boolean => {
+export const isLocalUrl = (value: string): boolean => {
   try {
     const url = new URL(value);
     const overridesHost = url.searchParams.has("host") || url.searchParams.has("hostaddr");

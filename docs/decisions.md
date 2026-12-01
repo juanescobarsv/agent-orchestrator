@@ -211,3 +211,10 @@ The 2026-11-30 scan (evidence quality LOW) ranks multi-agent orchestration, tool
 This project covers orchestration, evals, cost telemetry, guardrails and human-in-the-loop state.
 It does not cover tool calling (agents have no tools, a PRD non-goal) or tracing export (ADR-019). No scope was added from the scan.
 Durable execution is presented as a differentiator, not as stated demand.
+
+## ADR-106 No foreign key on tasks.current_checkpoint_id and checkpoints.supersedes_id
+
+Architecture section 4 draws both as references. Neither has a database foreign key.
+`tasks.current_checkpoint_id` would make tasks and checkpoints reference each other, and cascade deletes of a run would have to order the two.
+`checkpoints.supersedes_id` points at a row of the same task and is written once, inside the run mutex, by the engine functions that insert checkpoints.
+Rejected: deferrable foreign keys. They add ordering rules to the cascade that the append-only triggers already depend on.
