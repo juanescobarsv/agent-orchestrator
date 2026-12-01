@@ -11,10 +11,10 @@ Architect wrote architecture.md, plan.md (20 tasks: T01-T04 foundation, then 5 w
 | T02 | feat/t02-schema-db-runtime | #4 | merged |
 | T03 | feat/t03-corpus-seed | #5 | merged |
 | T04 | feat/t04-ui-shell | #6 | merged |
-| T05 | | | todo |
-| T06 | | | todo |
-| T07 | | | todo |
-| T08 | | | todo |
+| T05 | feat/t05-dag-rules | #8 | open |
+| T06 | feat/t06-queue | #7 | open |
+| T07 | feat/t07-llm-layer | #9 | open |
+| T08 | feat/t08-telemetry | #10 | open |
 | T09 | | | todo |
 | T10 | | | todo |
 | T11 | | | todo |
