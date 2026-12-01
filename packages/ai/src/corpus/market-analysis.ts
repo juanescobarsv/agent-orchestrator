@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import marketAnalysisJson from "../../data/market-analysis.json";
 import {
   planSchema,
   scenarioSchema,
@@ -9,8 +9,7 @@ import {
 import { templateSpecSchema, type TemplateSpec } from "./types";
 
 export function loadMarketAnalysisSpec(): TemplateSpec {
-  const raw = readFileSync(new URL("../../data/market-analysis.json", import.meta.url), "utf8");
-  return templateSpecSchema.parse(JSON.parse(raw));
+  return templateSpecSchema.parse(marketAnalysisJson);
 }
 
 const BUDGETS = {

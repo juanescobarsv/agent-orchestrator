@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import vendorAuditJson from "../../data/vendor-audit.json";
 import {
   planSchema,
   scenarioSchema,
@@ -9,8 +9,7 @@ import {
 import { templateSpecSchema, type TemplateSpec } from "./types";
 
 export function loadVendorAuditSpec(): TemplateSpec {
-  const raw = readFileSync(new URL("../../data/vendor-audit.json", import.meta.url), "utf8");
-  return templateSpecSchema.parse(JSON.parse(raw));
+  return templateSpecSchema.parse(vendorAuditJson);
 }
 
 const BUDGETS = {

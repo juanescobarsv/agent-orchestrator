@@ -1,5 +1,5 @@
 const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
-const ALT = String.raw`(?:\\.|\[[^\]]*\]|[^\]\\])*`;
+const ALT = String.raw`(?:\\.|\[[^\]]*\]|[^\[\]\\])*`;
 const NAMED: Record<string, string> = { colon: ":", sol: "/", bsol: "\\", Tab: "", NewLine: "" };
 
 const normalize = (url: string): string =>
