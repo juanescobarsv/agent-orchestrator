@@ -29,3 +29,4 @@ Architect wrote architecture.md, plan.md (20 tasks: T01-T04 foundation, then 5 w
 | T20 | | | todo |
 
 - T07 fix round 3: sanitizeMarkdown strips whole `!` runs before `[` and throws when 20 passes do not converge.
+- T13: worker loop, plan commit, daily guard, worker process. Fixed commit usage validation; added mutation guards for fence, run lock and skip scope. Process executor wiring waits on T10 (#14).

@@ -38,6 +38,11 @@ describe("dag", () => {
     expect(criticalPath(wide, (n) => (n.key === "z" ? 5 : 1))).toEqual(["r", "z", "s"]);
   });
 
+  it("places a node one layer below its deepest dependency whatever the listing order", () => {
+    const uneven = [node("a"), node("b", "a"), node("c", "b"), node("d", "a", "c"), node("e", "c", "a")];
+    expect(layers(uneven)).toEqual([["a"], ["b"], ["c"], ["d", "e"]]);
+  });
+
   it("transitiveDependents equals brute-force reachability on 20 seeded random DAGs", () => {
     let nonEmpty = 0;
     for (let seed = 1; seed <= 20; seed++) {

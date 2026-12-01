@@ -45,6 +45,7 @@ const cases: [PlanIssueCode, Plan, Partial<PlanConstraints>?][] = [
   ["cycle", patch("r1", { dependsOn: ["c1"] })],
   ["duplicate_key", plan([...baseTasks(), task("r1", "researcher", ["plan"])])],
   ["unknown_dependency", patch("r1", { dependsOn: ["plan", "ghost"] })],
+  ["duplicate_dependency", patch("r1", { dependsOn: ["plan", "plan"] })],
   ["missing_plan_task", patch("plan", { key: "root" })],
   ["extra_source", patch("r2", { dependsOn: [] })],
   ["role_not_allowed", patch("syn", { role: "analyst" })],

@@ -15,3 +15,4 @@ timestamp	phase	decision	why	evidence	result
 2026-12-01T06:02:14Z	note	T13 must fix before wiring commit callers: (1) commitSuccess/commitFailure skip usageSchema (negative tokens bypass budget, NaN cost); (2) no test fails when fence attempt_no/run_id, lockRun in commits, claim run lock, or skipWhere run scope is removed alone	PR #11 security review	open
 2026-12-01T06:22:21Z	gate	RESUME 2: T07 gets one narrow fix (reviewer's measured one-char fix + non-convergence throw), logged as approach change not repeat round; T11 re-review of 14750c0; T15 first gate	PR #9 #12 #13	open	
 2026-12-01T06:36:37Z	gate	T07 merged after 4th narrow fix (reviewer-measured); T11 merged; fan-out T10 T12 T13, T15 re-gate	PR #9 #12	ok	merged
+2026-12-01T07:10:00Z	fix	T13 round 1: gate plan materialization on key plan; salvage invalid usage; bucket live renamed to app	PR #16 security review	commit.ts, worker.ts, daily-budget.ts	ok

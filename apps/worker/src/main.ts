@@ -1,1 +1,38 @@
-export {};
+import { randomUUID } from "node:crypto";
+import { createDb } from "@orchestrator/engine";
+import { createLogger, parseEnv } from "@orchestrator/shared";
+import { drainOn, runProcess } from "./runtime";
+
+const log = createLogger();
+
+async function main(): Promise<void> {
+  const env = parseEnv();
+  if (!env.DATABASE_URL) throw new Error("DATABASE_URL is required");
+  const handle = createDb(env.DATABASE_URL, { max: env.WORKER_CONCURRENCY + 2 });
+  const controller = new AbortController();
+  drainOn(process, controller);
+  const workerId = `worker-${process.pid}-${randomUUID().slice(0, 8)}`;
+  log.info("worker_started");
+  try {
+    await runProcess({
+      env,
+      handle,
+      workerId,
+      signal: controller.signal,
+      makeExecutor: () => {
+        throw new Error("no executor is wired yet: createExecutor lands with the agents tasks");
+      },
+    });
+  } finally {
+    await handle.pool.end();
+  }
+  log.info("worker_drained");
+}
+
+main().then(
+  () => process.exit(0),
+  (error: unknown) => {
+    log.error("worker_failed", { code: error instanceof Error ? error.message : String(error) });
+    process.exit(1);
+  },
+);

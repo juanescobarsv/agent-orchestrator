@@ -2,6 +2,8 @@ import {
   handoffSchemaFor,
   NON_RETRYABLE_ERROR_CODES,
   type ErrorCode,
+  usageSchema,
+  type Plan,
   type Role,
   type Usage,
 } from "@orchestrator/shared";
@@ -12,6 +14,7 @@ import { lockRun, type Db, type Tx } from "./db/client";
 import { checkpoints, tasks } from "./db/schema";
 import { appendEventTx } from "./events";
 import { hashJson } from "./hash";
+import { materializePlan } from "./plan";
 import { promote } from "./promote";
 import { settleRun, skipDependents } from "./settle";
 
@@ -48,12 +51,14 @@ async function fence(tx: Tx, lease: Lease) {
   return task;
 }
 
-export function commitSuccess(
+export async function commitSuccess(
   db: Db,
   lease: Lease,
   result: SuccessResult,
   hooks: CommitHooks = {},
+  config: EngineConfig = loadEngineConfig(),
 ): Promise<{ checkpointId: string; version: number }> {
+  const usage = usageSchema.parse(result.usage);
   return db.transaction(async (tx) => {
     const run = await lockRun(tx, lease.runId);
     const task = await fence(tx, lease);
@@ -66,7 +71,7 @@ export function commitSuccess(
     const version = (latest?.version ?? 0) + 1;
     const attemptId = await endAttempt(tx, task, {
       status: "succeeded",
-      usage: result.usage,
+      usage,
       provider: run.provider,
       inputHash: result.inputHash,
     });
@@ -96,6 +101,7 @@ export function commitSuccess(
       })
       .where(eq(tasks.id, task.id));
 
+    if (task.role === "lead" && task.key === "plan") await materializePlan(tx, run, task.id, payload as Plan, config);
     await promote(tx, task.runId);
     await appendEventTx(tx, {
       runId: task.runId,
@@ -109,17 +115,17 @@ export function commitSuccess(
   });
 }
 
-export function commitFailure(
+export async function commitFailure(
   db: Db,
   lease: Lease,
   failure: FailureResult,
   config: EngineConfig = loadEngineConfig(),
   random: () => number = Math.random,
 ): Promise<FailureOutcome> {
+  const usage = failure.usage == null ? null : usageSchema.parse(failure.usage);
   return db.transaction(async (tx) => {
     const run = await lockRun(tx, lease.runId);
     const task = await fence(tx, lease);
-    const usage = failure.usage ?? null;
     const release = { leaseOwner: null, leaseExpiresAt: null };
 
     if (failure.errorCode === "budget_exceeded") {

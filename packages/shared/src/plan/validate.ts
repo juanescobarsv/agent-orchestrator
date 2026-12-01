@@ -16,6 +16,7 @@ export const PLAN_ISSUE_CODES = [
   "cycle",
   "duplicate_key",
   "unknown_dependency",
+  "duplicate_dependency",
   "missing_plan_task",
   "extra_source",
   "role_not_allowed",
@@ -46,6 +47,8 @@ export function validatePlan(plan: Plan, constraints: PlanConstraints): PlanIssu
     seen.add(t.key);
   }
   for (const t of tasks) {
+    if (new Set(t.dependsOn).size !== t.dependsOn.length)
+      add("duplicate_dependency", `${t.key} lists a dependency twice`, t.key);
     for (const dep of t.dependsOn) {
       if (!seen.has(dep)) add("unknown_dependency", `${t.key} depends on unknown ${dep}`, t.key);
     }
