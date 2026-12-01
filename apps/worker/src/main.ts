@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { createExecutor } from "@orchestrator/ai";
 import { createDb } from "@orchestrator/engine";
 import { createLogger, parseEnv } from "@orchestrator/shared";
 import { drainOn, runProcess } from "./runtime";
@@ -19,9 +20,8 @@ async function main(): Promise<void> {
       handle,
       workerId,
       signal: controller.signal,
-      makeExecutor: () => {
-        throw new Error("no executor is wired yet: createExecutor lands with the agents tasks");
-      },
+      makeExecutor: (provider) =>
+        createExecutor({ provider, models: { haiku: "haiku", sonnet: "sonnet" } }),
     });
   } finally {
     await handle.pool.end();

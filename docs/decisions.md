@@ -246,6 +246,11 @@ The 50-run candidate query starved runs behind 50 runs that had due tasks but no
 After `stopRun`, a failure never retries and a reclaimed expired lease never retries, so in-flight work cannot strand the run. `claim` reclaims expired leases of `budget_stopped` runs but never claims tasks from them.
 `settleRun` no longer lets `budget_stopped` outrank `failed`: a stopped run whose in-flight attempt fails ends `failed`; otherwise it ends `budget_stopped`. This follows architecture section 5; acceptance 7 only requires one `run.completed`.
 
+## ADR-146 Canary is per scenario, template and corpus version
+
+`canaryFor` hashes scenario id, template and corpus version, not the run id. Every run of one scenario carries the same canary.
+The eval scorers check outputs for the canary (plan, T10 leak check); a stable value lets them compare against a known string without reading run state. Architecture text that says "per-run" means per run configuration.
+Rejected: a per-run random canary. It needs storing and passing to the scorers, and fake-provider tests stop being deterministic.
 ## ADR-171 Pause is a status flip under the run mutex
 
 `pauseRun` accepts only `running`, writes `run.pause_requested`, and writes `run.paused` in the same transaction when no task is `running`. Otherwise the run is `pausing` and the last commit or reclaim settles it to `paused` through `settleRun`.
