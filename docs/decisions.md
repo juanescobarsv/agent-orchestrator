@@ -219,6 +219,11 @@ Architecture section 4 draws both as references. Neither has a database foreign 
 `checkpoints.supersedes_id` points at a row of the same task and is written once, inside the run mutex, by the engine functions that insert checkpoints.
 Rejected: deferrable foreign keys. They add ordering rules to the cascade that the append-only triggers already depend on.
 
+## ADR-151 Start run reads the corpus version from the database
+
+The web server action needs `corpus_version` for `createRun`. `generateCorpus` loads its spec with `readFileSync(new URL(..., import.meta.url))`, which fails when Next bundles `@orchestrator/ai` (the URL object is not a Node URL).
+`getCorpusVersion(db, template)` reads the seeded corpus instead. An unseeded template returns a typed error and creates no run.
+Rejected: patching the ai spec loaders (frozen T03 files) and externalizing the package (its dist uses extensionless imports Node ESM cannot resolve).
 ## ADR-141 Run budget stop leaves in-flight attempts alone
 
 A claim that finds a due task it cannot reserve, with nothing claimed and `tokens_reserved = 0`, calls `stopRun`: status `budget_stopped`, `budget.stopped`, every `ready`, `blocked` and `stale` task `skipped`.

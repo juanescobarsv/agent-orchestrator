@@ -7,6 +7,7 @@ export * from "./db/client";
 export * from "./db/schema";
 export * from "./events";
 export * from "./hash";
+export * from "./queries/run-detail";
 export * from "./queries/runs";
 export * from "./queries/telemetry";
 export * from "./promote";
