@@ -7,7 +7,11 @@ function getHandle(): DbHandle {
   if (!handle) {
     const url = getEnv().DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is not set");
-    handle = createDb(url, { max: 10, connectionTimeoutMillis: 3000 });
+    handle = createDb(url, {
+      max: 10,
+      connectionTimeoutMillis: 3000,
+      readOnly: getEnv().PUBLIC_DEMO,
+    });
   }
   return handle;
 }

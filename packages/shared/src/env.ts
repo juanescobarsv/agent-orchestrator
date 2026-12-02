@@ -36,6 +36,10 @@ const envSchema = z
     REPLAY_SPEED: z.coerce.number().min(0).default(0.15),
     DAILY_LLM_CALL_LIMIT: int(300),
     DAILY_EVAL_CALL_LIMIT: int(600),
+    PUBLIC_DEMO: z
+      .string()
+      .optional()
+      .transform((v) => v === "1"),
     RECORD: z
       .string()
       .optional()
@@ -47,6 +51,13 @@ const envSchema = z
         code: "custom",
         path: ["AI_PROVIDER"],
         message: "claude-cli is refused when VERCEL is set",
+      });
+    }
+    if (env.PUBLIC_DEMO && env.AI_PROVIDER !== "replay") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["AI_PROVIDER"],
+        message: "PUBLIC_DEMO=1 requires AI_PROVIDER=replay",
       });
     }
     if (env.AI_PROVIDER === "fake" && env.NODE_ENV !== "test") {

@@ -5,11 +5,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   runWorker: vi.fn(),
   status: "running" as string | null,
+  demo: false,
 }));
 
 vi.mock("@orchestrator/shared", async (orig) => ({
   ...(await orig<typeof import("@orchestrator/shared")>()),
-  getEnv: () => ({ WORKER_CONCURRENCY: 3 }),
+  getEnv: () => ({ WORKER_CONCURRENCY: 3, PUBLIC_DEMO: state.demo }),
 }));
 vi.mock("@orchestrator/engine", () => ({
   runWorker: state.runWorker,
@@ -61,5 +62,17 @@ describe("drainRun", () => {
     );
     await drainRun(RUN, { executor, budgetMs: 60_000, signal: caller.signal });
     expect(state.runWorker.mock.calls[0]?.[0].signal.aborted).toBe(true);
+  });
+});
+
+describe("demo mode", () => {
+  it("refuses to build an executor and never starts a worker", async () => {
+    state.demo = true;
+    try {
+      await expect(drainRun(RUN)).rejects.toThrow("demo_read_only");
+      expect(state.runWorker).not.toHaveBeenCalled();
+    } finally {
+      state.demo = false;
+    }
   });
 });

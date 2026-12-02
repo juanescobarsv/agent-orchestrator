@@ -8,6 +8,7 @@ const log = createLogger();
 
 async function main(): Promise<void> {
   const env = parseEnv();
+  if (env.PUBLIC_DEMO) throw new Error("the worker does not run when PUBLIC_DEMO=1");
   if (!env.DATABASE_URL) throw new Error("DATABASE_URL is required");
   const handle = createDb(env.DATABASE_URL, { max: env.WORKER_CONCURRENCY + 2 });
   const controller = new AbortController();

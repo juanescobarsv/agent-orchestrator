@@ -17,6 +17,7 @@ Demo GIF: built from the committed screenshots of the app (`pnpm demo:gif`), not
 - **Key capabilities:** parallel task DAG, leases and fenced commits, durable checkpoints, human edit and resume, token budgets and cost telemetry, replay mode with 0 live model calls.
 - **Tech stack:** TypeScript, Next.js App Router, React, Tailwind, Postgres, Drizzle, Zod, Claude CLI provider with a replay provider, structured outputs validated by Zod, prompt-injection guards, LLM evaluation with held-out splits and Wilson intervals, Vitest, Playwright e2e, Docker Compose, Turborepo, pnpm, Vercel, Neon.
 - **Results (measured, 2026-12-01):** held-out evals pass every target (details below); paired speedup at concurrency 4 vs 1 is 1.98x (market-clean) and 1.95x (vendor-demo), 3 run pairs each; Lighthouse 100 performance and 100 accessibility on two pages. Reproduce with `pnpm eval`, `pnpm bench`, and the method in [docs/lighthouse.md](docs/lighthouse.md).
+- **Public demo mode:** `PUBLIC_DEMO=1` serves recorded runs read-only; nothing live runs (see [Public demo mode](#public-demo-mode)).
 - **Status and version:** v1.0.0, 2026-12-01.
 - **Data:** synthetic. Two generated corpora (market analysis, vendor audit). No real company or document.
 - **Where to look:** [Case study](docs/case-study.md) · [Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Build log](docs/build-log.md) · [Evals](docs/evals.md)
@@ -136,6 +137,10 @@ To run everything in containers instead: `docker compose --profile app up --buil
 Checks: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:e2e`, `pnpm format:check`.
 
 The 60-second walkthrough recording is pending. Rebuild the GIF from screenshots with `pnpm demo:gif`. See [docs/demo-script.md](docs/demo-script.md).
+
+## Public demo mode
+
+Set `PUBLIC_DEMO=1` to run the app read-only. A guard in `apps/web/src/proxy.ts` refuses every request that is not an allowlisted read with 403 `{"error":"demo_read_only"}`, including server actions. The database pool is read-only, the worker does not start, and no model, GitHub or other external call is made. Pages show recorded runs only. Default is off, so local development is unchanged. Owner steps to publish: [docs/publish-demo.md](docs/publish-demo.md).
 
 ## Trade-offs and what I would do next
 

@@ -65,4 +65,15 @@ describe("parseEnv", () => {
       expect(parseEnv({ ...base, DATABASE_URL_TEST: url }).DATABASE_URL_TEST).toBe(url);
     }
   });
+
+  it("PUBLIC_DEMO is off by default and on only for 1", () => {
+    expect(parseEnv({}).PUBLIC_DEMO).toBe(false);
+    expect(parseEnv({ PUBLIC_DEMO: "0" }).PUBLIC_DEMO).toBe(false);
+    expect(parseEnv({ PUBLIC_DEMO: "1" }).PUBLIC_DEMO).toBe(true);
+  });
+
+  it("PUBLIC_DEMO refuses a live provider", () => {
+    expect(() => parseEnv({ PUBLIC_DEMO: "1", AI_PROVIDER: "claude-cli" })).toThrow();
+    expect(() => parseEnv({ PUBLIC_DEMO: "1", NODE_ENV: "test", AI_PROVIDER: "fake" })).toThrow();
+  });
 });

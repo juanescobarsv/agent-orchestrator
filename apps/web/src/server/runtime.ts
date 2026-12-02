@@ -16,6 +16,7 @@ export const DRAIN_BUDGET_MS = 25_000;
 
 function buildExecutor(): TaskExecutor {
   const env = getEnv();
+  if (env.PUBLIC_DEMO) throw new Error("demo_read_only");
   const guard = createDailyGuard(getDb(), "app", env.DAILY_LLM_CALL_LIMIT);
   let provider: LlmProvider;
   switch (env.AI_PROVIDER) {
