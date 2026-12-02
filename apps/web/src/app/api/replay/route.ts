@@ -2,6 +2,8 @@ import { listRuns } from "@orchestrator/engine";
 import { z } from "zod";
 import { availableScenarios } from "@/components/run/scenarios";
 import { getDb } from "@/server/db";
+import { demoRateLimit, REPLAY_PER_MINUTE } from "@/server/demo-limit";
+import { scrubErrors } from "@/server/safe-route";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +13,9 @@ export const REPLAY_MESSAGE =
 const querySchema = z.object({ scenario: z.string().min(1).max(100) });
 
 // Exact match on a recorded scenario id, then the newest recorded run for it. Never calls a model.
-export async function GET(req: Request) {
+export const GET = scrubErrors(async (req: Request) => {
+  const limited = await demoRateLimit(req, "replay", REPLAY_PER_MINUTE);
+  if (limited) return limited;
   const parsed = querySchema.safeParse({ scenario: new URL(req.url).searchParams.get("scenario") });
   const scenario = parsed.success
     ? availableScenarios("replay").find((s) => s.id === parsed.data.scenario)
@@ -24,4 +28,4 @@ export async function GET(req: Request) {
   }
   // Relative Location: req.url carries the bound host, not the public one.
   return new Response(null, { status: 303, headers: { location: `/runs/${run.id}` } });
-}
+});

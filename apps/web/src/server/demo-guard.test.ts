@@ -36,16 +36,22 @@ describe("demo guard", () => {
 
   it("finds the route handlers it is meant to cover", () => {
     expect(routeFiles.map(urlOf).sort()).toEqual(
-      ["/api/demo/reset", "/api/health", "/api/replay", `/api/runs/${ID}/drain`, `/api/runs/${ID}/live`].sort(),
+      [
+        "/api/demo/reset",
+        "/api/health",
+        "/api/replay",
+        `/api/runs/${ID}/drain`,
+        `/api/runs/${ID}/live`,
+      ].sort(),
     );
   });
 
   it("denies every mutating method on every route handler with 403 demo_read_only", async () => {
     process.env.PUBLIC_DEMO = "1";
     for (const file of routeFiles) {
-      const exported = [...readFileSync(file, "utf8").matchAll(/export (?:async )?function (\w+)/g)].map(
-        (m) => m[1] as string,
-      );
+      const exported = [
+        ...readFileSync(file, "utf8").matchAll(/export (?:async function|const|function) ([A-Z]+)\b/g),
+      ].map((m) => m[1] as string);
       const mutating = exported.filter((m) => m !== "GET" && m !== "HEAD");
       if (file.includes("drain") || file.includes("reset")) expect(mutating).toContain("POST");
       for (const method of [...mutating, "POST", "PUT", "PATCH", "DELETE"]) {
@@ -59,7 +65,10 @@ describe("demo guard", () => {
   it("denies a server action POST to any page and the marker header on a GET", async () => {
     process.env.PUBLIC_DEMO = "1";
     for (const path of ["/", `/runs/${ID}`, `/runs/${ID}/report`]) {
-      const res = await call("POST", path, { "next-action": "abc123", "content-type": "text/plain" });
+      const res = await call("POST", path, {
+        "next-action": "abc123",
+        "content-type": "text/plain",
+      });
       expect(res.status).toBe(403);
       expect(await res.json()).toEqual({ error: "demo_read_only" });
     }
@@ -109,9 +118,20 @@ describe("demo guard", () => {
     expect((await call("POST", "/api/demo/reset")).headers.get("x-middleware-next")).toBe("1");
   });
 
+  it("rejects an oversized or unparseable body length on an allowed read, and allows a small one", async () => {
+    process.env.PUBLIC_DEMO = "1";
+    const big = await call("GET", "/api/health", { "content-length": "1025" });
+    expect(big.status).toBe(413);
+    expect(await big.json()).toEqual({ error: "payload_too_large" });
+    expect((await call("GET", "/api/health", { "content-length": "abc" })).status).toBe(413);
+    expect((await call("GET", "/api/health", { "content-length": "1024" })).status).toBe(200);
+    expect((await call("GET", "/api/health")).status).toBe(200);
+  });
+
   it("isDemoMode is on only for the exact value 1", () => {
     expect(isDemoMode({ PUBLIC_DEMO: "1" })).toBe(true);
-    for (const v of [undefined, "", "0", "true", "yes"]) expect(isDemoMode({ PUBLIC_DEMO: v })).toBe(false);
+    for (const v of [undefined, "", "0", "true", "yes"])
+      expect(isDemoMode({ PUBLIC_DEMO: v })).toBe(false);
     expect(isDemoAllowed("GET", "/", new Headers())).toBe(true);
   });
 });
@@ -121,9 +141,16 @@ describe("server actions inventory", () => {
     const actionFiles = walk(APP).filter((f) => /^"use server"/.test(readFileSync(f, "utf8")));
     const actions = actionFiles
       .flatMap((f) =>
-        [...readFileSync(f, "utf8").matchAll(/export async function (\w+)/g)].map((m) => m[1] as string),
+        [...readFileSync(f, "utf8").matchAll(/export async function (\w+)/g)].map(
+          (m) => m[1] as string,
+        ),
       )
       .sort();
-    expect(actions).toEqual(["editCheckpointAction", "pauseRunAction", "resumeRunAction", "startRun"]);
+    expect(actions).toEqual([
+      "editCheckpointAction",
+      "pauseRunAction",
+      "resumeRunAction",
+      "startRun",
+    ]);
   });
 });

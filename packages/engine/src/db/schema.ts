@@ -220,3 +220,14 @@ export const dailyBudget = pgTable(
   },
   (t) => [primaryKey({ columns: [t.day, t.bucket] })],
 );
+
+export const demoRateLimit = pgTable(
+  "demo_rate_limit",
+  {
+    ipHash: text("ip_hash").notNull(),
+    bucket: text("bucket").notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    hits: integer("hits").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.ipHash, t.bucket, t.windowStart] })],
+);

@@ -140,7 +140,7 @@ The 60-second walkthrough recording is pending. Rebuild the GIF from screenshots
 
 ## Public demo mode
 
-Set `PUBLIC_DEMO=1` to run the app read-only. A guard in `apps/web/src/proxy.ts` refuses every request that is not an allowlisted read with 403 `{"error":"demo_read_only"}`, including server actions. The database pool is read-only, the worker does not start, and no model, GitHub or other external call is made. Pages show recorded runs only. Default is off, so local development is unchanged. Owner steps to publish: [docs/publish-demo.md](docs/publish-demo.md).
+Set `PUBLIC_DEMO=1` to run the app read-only. A guard in `apps/web/src/proxy.ts` refuses every request that is not an allowlisted read with 403 `{"error":"demo_read_only"}`, including server actions. The database pool is read-only, the worker does not start, and no model, GitHub or other external call is made. Pages show recorded runs only. Default is off, so local development is unchanged. Requests over 1 KB are refused, the replay and live routes are rate limited per IP, and errors return a fixed body. Replay: `/api/replay?scenario=<id>` redirects an exact recorded scenario id to its recorded run and answers anything else with a message that this demo replays recorded examples. Owner steps to publish: [docs/publish-demo.md](docs/publish-demo.md).
 
 ## Trade-offs and what I would do next
 

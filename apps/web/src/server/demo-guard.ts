@@ -24,5 +24,22 @@ export function isDemoAllowed(method: string, pathname: string, headers: Headers
 }
 
 export function demoReadOnlyResponse(): Response {
-  return Response.json(DEMO_READ_ONLY_BODY, { status: 403, headers: { "cache-control": "no-store" } });
+  return Response.json(DEMO_READ_ONLY_BODY, {
+    status: 403,
+    headers: { "cache-control": "no-store" },
+  });
+}
+
+export const MAX_BODY_BYTES = 1024;
+
+export function isBodyTooLarge(headers: Headers): boolean {
+  const length = Number(headers.get("content-length") ?? 0);
+  return !(length <= MAX_BODY_BYTES);
+}
+
+export function payloadTooLargeResponse(): Response {
+  return Response.json(
+    { error: "payload_too_large" },
+    { status: 413, headers: { "cache-control": "no-store" } },
+  );
 }

@@ -16,6 +16,7 @@ export * from "./input-hash";
 export * from "./errors";
 export * from "./pause";
 export * from "./queries/run-detail";
+export * from "./rate-limit";
 export * from "./queries/runs";
 export * from "./queries/telemetry";
 export * from "./plan";

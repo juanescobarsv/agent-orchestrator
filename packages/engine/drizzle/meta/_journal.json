@@ -15,6 +15,13 @@
       "when": 1796088392560,
       "tag": "0001_append_only_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796248695564,
+      "tag": "0002_demo_rate_limit",
+      "breakpoints": true
     }
   ]
 }

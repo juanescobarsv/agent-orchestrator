@@ -15,6 +15,19 @@ alter default privileges in schema public grant select on tables to demo_ro;
 
 Replace `neondb` with the database name. The role has no INSERT, UPDATE, DELETE, DDL or sequence rights, and every session starts read-only even if the app setting were missing.
 
+### Rate-limit role (optional, recommended)
+
+The per-IP counter needs writes, so it uses a second role that can write only its own table. Run after the migration `0002_demo_rate_limit` is applied (`pnpm db:migrate` against Neon, owner role):
+
+```sql
+create role demo_rl login password '<generate a long random password>';
+grant connect on database neondb to demo_rl;
+grant usage on schema public to demo_rl;
+grant select, insert, update, delete on demo_rate_limit to demo_rl;
+```
+
+Without it the limit falls back to a per-instance memory counter.
+
 ## 2. Vercel environment (Production only)
 
 ```sh
@@ -22,6 +35,10 @@ vercel env add PUBLIC_DEMO production        # value: 1
 vercel env add DATABASE_URL production       # value: the demo_ro pooled connection string
 vercel env add AI_PROVIDER production        # value: replay (already set)
 vercel env add ENGINE_DRIVER production      # value: request (already set)
+```
+
+```sh
+vercel env add RATE_LIMIT_DATABASE_URL production   # value: the demo_rl pooled connection string
 ```
 
 Do not set any provider key. `claude-cli` is refused on Vercel and in demo mode.

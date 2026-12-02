@@ -7,11 +7,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   runs: [] as { id: string; scenarioId: string | null }[],
+  fail: false,
 }));
 
-vi.mock("@orchestrator/engine", () => ({ listRuns: async () => state.runs }));
+vi.mock("@orchestrator/engine", () => ({
+  listRuns: async () => {
+    if (state.fail) throw new Error("connect ECONNREFUSED postgres://u:pw@db.internal/app");
+    return state.runs;
+  },
+}));
+vi.mock("@orchestrator/shared", async (orig) => ({
+  ...(await orig<typeof import("@orchestrator/shared")>()),
+  getEnv: () => ({ PUBLIC_DEMO: true, RATE_LIMIT_DATABASE_URL: undefined }),
+}));
 vi.mock("@/server/db", () => ({ getDb: () => ({}) }));
 
+import { resetDemoLimitForTests } from "@/server/demo-limit";
 import { GET, REPLAY_MESSAGE } from "./route";
 
 const RUN_A = "11111111-1111-4111-8111-111111111111";
@@ -30,6 +41,8 @@ const attempts = () => Object.values(spies).reduce((n, s) => n + s.mock.calls.le
 
 beforeEach(() => {
   process.env.PUBLIC_DEMO = "1";
+  state.fail = false;
+  resetDemoLimitForTests();
   state.runs = [
     { id: RUN_A, scenarioId: "market-demo" },
     { id: RUN_B, scenarioId: "vendor-demo" },
@@ -50,7 +63,13 @@ describe("GET /api/replay in demo mode", () => {
   });
 
   it("answers an unknown, near-miss or missing input with the friendly message and no run", async () => {
-    for (const q of ["?scenario=Market-Demo", "?scenario=market-demo%20", "?scenario=nope", "?scenario=", ""]) {
+    for (const q of [
+      "?scenario=Market-Demo",
+      "?scenario=market-demo%20",
+      "?scenario=nope",
+      "?scenario=",
+      "",
+    ]) {
       const res = await call(q);
       expect(res.status, q).toBe(404);
       expect(await res.json()).toEqual({ error: "no_recording", message: REPLAY_MESSAGE });
@@ -73,5 +92,26 @@ describe("GET /api/replay in demo mode", () => {
     spies.https.mockImplementationOnce(() => ({}) as never);
     https.request("https://api.anthropic.com/v1/messages");
     expect(attempts()).toBe(1);
+  });
+
+  it("answers 429 after 30 requests from one address in a minute", async () => {
+    const hit = () =>
+      GET(
+        new Request("https://demo.example.test/api/replay?scenario=market-demo", {
+          headers: { "x-real-ip": "9.9.9.9" },
+        }),
+      );
+    for (let i = 0; i < 30; i++) expect((await hit()).status).toBe(303);
+    expect((await hit()).status).toBe(429);
+  });
+
+  it("leaks nothing when the database fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    state.fail = true;
+    const res = await call("?scenario=market-demo");
+    const text = await res.text();
+    expect(res.status).toBe(500);
+    expect(JSON.parse(text)).toEqual({ error: "internal_error" });
+    expect(text).not.toMatch(/postgres|ECONNREFUSED|db\.internal/);
   });
 });

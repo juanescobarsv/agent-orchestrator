@@ -63,6 +63,16 @@ describe("GET /api/runs/[id]/live", () => {
     expect(state.getLiveRun).not.toHaveBeenCalled();
   });
 
+  it("answers a database failure with a fixed 500 body that leaks nothing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    state.getLiveRun.mockRejectedValue(new Error("connect ECONNREFUSED postgres://u:pw@db.internal/app"));
+    const res = await get(ID);
+    const text = await res.text();
+    expect(res.status).toBe(500);
+    expect(JSON.parse(text)).toEqual({ error: "internal_error" });
+    expect(text).not.toMatch(/postgres|ECONNREFUSED|db\.internal/);
+  });
+
   it("returns 404 for an unknown or malformed run, never 500", async () => {
     expect((await get("22222222-2222-4222-8222-222222222222")).status).toBe(404);
     expect((await get("not-a-uuid")).status).toBe(404);

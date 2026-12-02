@@ -24,6 +24,7 @@ const envSchema = z
       .string()
       .refine(isLocalUrl, "DATABASE_URL_TEST must point at localhost, 127.0.0.1 or [::1]")
       .optional(),
+    RATE_LIMIT_DATABASE_URL: z.string().min(1).optional(),
     AI_PROVIDER: z.enum(["replay", "claude-cli", "fake"]).default("replay"),
     ENGINE_DRIVER: z.enum(["worker", "request"]).default("worker"),
     WORKER_CONCURRENCY: int(4, 1, 8),
