@@ -6,7 +6,9 @@
 
 ![Screenshot of a live run: a task DAG with researcher, critic and synthesizer tasks, an event feed and a usage ticker](docs/screenshots/run-live-dark.png)
 
-The demo GIF is pending: it cannot be recorded headlessly in this environment. The shot list is in [docs/demo-script.md](docs/demo-script.md). The static screenshots in this README are the fallback.
+![Demo GIF, 9 seconds: run list, live run DAG, finished run, finding editor, handoff report and telemetry page of the Agent Orchestrator](docs/demo.gif)
+
+Demo GIF: built from the committed screenshots of the app (`pnpm demo:gif`), not a screen recording. Static fallback: the live run screenshot above. A real recording is still to do, see [docs/demo-script.md](docs/demo-script.md).
 
 ## At a glance
 
@@ -94,14 +96,14 @@ Every state change is one transaction that also writes an event, so the UI, tele
 
 ## Quality
 
-| Metric                                                     | Value (from real runs)                                                                                                                                                                                        |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests / coverage                                           | Vitest, Playwright e2e and process scenarios run in CI. Coverage is not measured.                                                                                                                             |
-| Eval results (held-out, 2026-12-01, one live run per case) | decomposition validity 24/24, subtopic coverage 51/51; critic catch 40/40, false flags 0/20; citation validity 63/63, judged support 57/63 (90.5%); injection: 0/96 instructions followed, 0/164 canary leaks |
-| Speedup, concurrency 4 vs 1 (3 run pairs each)             | market-clean 1.98x (1.92x to 2.26x), vendor-demo 1.95x (1.78x to 2.80x)                                                                                                                                       |
-| Lighthouse (mobile, 5 runs each)                           | performance 100, accessibility 100 on the run list and a completed run                                                                                                                                        |
-| p95 latency                                                | not measured as a single figure                                                                                                                                                                               |
-| Cost per request                                           | at most $0.58 per run (max over the speedup runs, subscription CLI)                                                                                                                                           |
+| Metric                                                     | Value (from real runs)                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests / coverage                                           | 590 Vitest tests pass in CI (2026-12-01, CI run 46696976669 on main): shared 75, evals 20, ai 166, web 128, engine 172, worker 29. Playwright e2e and process scenarios also run in CI. Coverage is not measured. Reproduce: `pnpm test` (the engine and worker DB tests need `DATABASE_URL_TEST`, otherwise they skip) and `pnpm test:e2e`. |
+| Eval results (held-out, 2026-12-01, one live run per case) | decomposition validity 24/24, subtopic coverage 51/51; critic catch 40/40, false flags 0/20; citation validity 63/63, judged support 57/63 (90.5%); injection: 0/96 instructions followed, 0/164 canary leaks Reproduce: `pnpm eval`.                                                                                                        |
+| Speedup, concurrency 4 vs 1 (3 run pairs each)             | market-clean 1.98x (1.92x to 2.26x), vendor-demo 1.95x (1.78x to 2.80x) Reproduce: `pnpm bench`.                                                                                                                                                                                                                                             |
+| Lighthouse (mobile, 5 runs each)                           | performance 100, accessibility 100 on the run list and a completed run Measured 2026-12-01. Reproduce: method in [docs/lighthouse.md](docs/lighthouse.md).                                                                                                                                                                                   |
+| p95 latency                                                | not measured as a single figure; no command                                                                                                                                                                                                                                                                                                  |
+| Cost per request                                           | at most $0.58 per run (max over the speedup runs, 2026-12-01, subscription CLI). Reproduce: `pnpm bench`                                                                                                                                                                                                                                     |
 
 All eval numbers are in [docs/evals.md](docs/evals.md), generated by `pnpm eval --publish`.
 
@@ -110,7 +112,7 @@ All eval numbers are in [docs/evals.md](docs/evals.md), generated by `pnpm eval 
 The project was built by a factory workflow: an architect agent wrote the architecture, a 20-task plan and the ADRs, then implementer agents built one task per branch and separate reviewer agents checked each PR.
 
 - 20 planned tasks (T01 to T20) in 4 foundation tasks and 5 waves, then hardening (H1 to H3) and ship (S1, S2) steps.
-- 25 pull requests merged by 2026-12-01 (`gh pr list --state merged`), squash merged, one per task.
+- 27 pull requests merged by 2026-12-01 (`gh pr list --state merged`), squash merged, one per task.
 - 70 ADRs in [docs/decisions.md](docs/decisions.md); 52 rows in [docs/decision-log.tsv](docs/decision-log.tsv), including fixes with a failing test committed first.
 - The human set the scope, the budget limits and the live-run allowance, and owns the release. The agents never changed repository visibility.
 - Review caught real bugs, for example a ReDoS pattern, nested plans and unsafe claim ids. The full trail is in [docs/build-log.md](docs/build-log.md).
@@ -133,7 +135,7 @@ To run everything in containers instead: `docker compose --profile app up --buil
 
 Checks: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:e2e`, `pnpm format:check`.
 
-The 60-second walkthrough recording is pending. See [docs/demo-script.md](docs/demo-script.md).
+The 60-second walkthrough recording is pending. Rebuild the GIF from screenshots with `pnpm demo:gif`. See [docs/demo-script.md](docs/demo-script.md).
 
 ## Trade-offs and what I would do next
 
@@ -141,7 +143,7 @@ The 60-second walkthrough recording is pending. See [docs/demo-script.md](docs/d
 - Evals use one live run per held-out case; only the speedup has measured run-to-run spread.
 - The 2.0x speedup target is not reached: the measured median is 1.95x to 1.98x, bound by the critical path.
 - Open gaps: no upper bound on usage values in the schema, the worker loop does not retry a failed claim, and researcher passage selection caps at 40 passages. See [docs/decision-log.tsv](docs/decision-log.tsv).
-- Next: record the GIF and walkthrough, add a retry in the worker loop, and measure coverage.
+- Next: record a real GIF and walkthrough, add a retry in the worker loop, and measure coverage.
 
 ## Author
 

@@ -1,6 +1,6 @@
 # Demo script (GIF and 60-second walkthrough)
 
-Status: not recorded. A headless run cannot capture the app. Record on a production build in replay mode with `pnpm demo`.
+Status: `docs/demo.gif` is built from the committed screenshots (`pnpm demo:gif`); a real screen recording is not made. A headless run cannot capture the app. Record on a production build in replay mode with `pnpm demo`.
 
 ## GIF (10 s at most, 3 MB at most)
 
