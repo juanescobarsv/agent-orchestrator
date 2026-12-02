@@ -36,7 +36,7 @@ describe("demo guard", () => {
 
   it("finds the route handlers it is meant to cover", () => {
     expect(routeFiles.map(urlOf).sort()).toEqual(
-      ["/api/demo/reset", "/api/health", `/api/runs/${ID}/drain`, `/api/runs/${ID}/live`].sort(),
+      ["/api/demo/reset", "/api/health", "/api/replay", `/api/runs/${ID}/drain`, `/api/runs/${ID}/live`].sort(),
     );
   });
 
@@ -78,6 +78,7 @@ describe("demo guard", () => {
       `/runs/${ID}/telemetry`,
       `/runs/${ID}/tasks/researcher-1`,
       "/api/health",
+      "/api/replay?scenario=market-demo",
       `/api/runs/${ID}/live`,
     ]) {
       const res = await call("GET", path);

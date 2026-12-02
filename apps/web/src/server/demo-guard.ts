@@ -7,6 +7,7 @@ const READ_PATHS: readonly RegExp[] = [
   /^\/runs\/[^/]+(\/(report|telemetry))?$/,
   /^\/runs\/[^/]+\/tasks\/[^/]+$/,
   /^\/api\/health$/,
+  /^\/api\/replay$/,
   /^\/api\/runs\/[^/]+\/live$/,
   /^\/opengraph-image$/,
 ];

@@ -194,3 +194,14 @@ describe("RunControls", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("not in a state that allows");
   });
 });
+
+describe("LiveRun read-only", () => {
+  const props = { runId: RUN_ID, snapshot: snap("completed"), events: [ev(1)], drive: false };
+  it("hides pause and resume controls only when readOnly", () => {
+    const { unmount } = render(<LiveRun {...props} readOnly />);
+    expect(screen.queryByRole("button", { name: /pause|resume/i })).toBeNull();
+    unmount();
+    render(<LiveRun {...{ ...props, snapshot: snap("running") }} />);
+    expect(screen.getByRole("button", { name: /pause/i })).toBeTruthy();
+  });
+});

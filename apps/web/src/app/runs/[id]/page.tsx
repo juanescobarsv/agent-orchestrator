@@ -18,6 +18,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   if (!live?.snapshot) notFound();
   const { run } = live.snapshot;
   const label = scenarioLabel(run.scenarioId);
+  const demo = getEnv().PUBLIC_DEMO;
   return (
     <PageBody>
       <PageHeader
@@ -40,7 +41,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         runId={run.id}
         snapshot={live.snapshot}
         events={live.events}
-        drive={getEnv().ENGINE_DRIVER === "request"}
+        drive={!demo && getEnv().ENGINE_DRIVER === "request"}
+        readOnly={demo}
       />
     </PageBody>
   );

@@ -1,3 +1,4 @@
+import { getEnv } from "@orchestrator/shared";
 import { curatedEditsFor } from "@orchestrator/ai";
 import { getCitedPassages, getEditContext, getTaskDetail } from "@orchestrator/engine";
 import Link from "next/link";
@@ -30,7 +31,11 @@ const paramsSchema = z.object({
     }),
 });
 
-export default async function TaskPage({ params }: { params: Promise<{ id: string; key: string }> }) {
+export default async function TaskPage({
+  params,
+}: {
+  params: Promise<{ id: string; key: string }>;
+}) {
   const parsed = paramsSchema.safeParse(await params);
   if (!parsed.success) notFound();
   const { id, key } = parsed.data;
@@ -39,7 +44,9 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
   const edit = await getEditContext(db, id, key);
   if (!detail || !edit) notFound();
   const { task, attempts, current, versions } = detail;
-  const passages = current ? await getCitedPassages(db, id, citationsOf(task.role, current.payload)) : {};
+  const passages = current
+    ? await getCitedPassages(db, id, citationsOf(task.role, current.payload))
+    : {};
   return (
     <PageBody>
       <PageHeader
@@ -55,7 +62,10 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           </span>
         }
       />
-      <Panel title="Current checkpoint" meta={current ? <span className="font-mono">v{current.version}</span> : null}>
+      <Panel
+        title="Current checkpoint"
+        meta={current ? <span className="font-mono">v{current.version}</span> : null}
+      >
         {current ? (
           <HandoffView
             runId={id}
@@ -69,30 +79,44 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
         )}
       </Panel>
       <Panel title="Edit">
-        <FindingEditor
-          runId={id}
-          taskKey={key}
-          role={task.role}
-          taskStatus={task.status}
-          hasCheckpoint={current !== null}
-          runStatus={edit.run.status}
-          provider={edit.run.provider}
-          payload={current?.payload ?? null}
-          curated={curatedEditsFor(edit.run.template, key).map(({ id: cid, label }) => ({ id: cid, label }))}
-          editsInRun={edit.editsInRun}
-        />
+        {getEnv().PUBLIC_DEMO ? (
+          <p className="text-sm text-fg-2">
+            Editing is off in the public demo. This run is a recorded example.
+          </p>
+        ) : (
+          <FindingEditor
+            runId={id}
+            taskKey={key}
+            role={task.role}
+            taskStatus={task.status}
+            hasCheckpoint={current !== null}
+            runStatus={edit.run.status}
+            provider={edit.run.provider}
+            payload={current?.payload ?? null}
+            curated={curatedEditsFor(edit.run.template, key).map(({ id: cid, label }) => ({
+              id: cid,
+              label,
+            }))}
+            editsInRun={edit.editsInRun}
+          />
+        )}
       </Panel>
       <EditDiff history={edit.history} />
       <Panel title="Attempts" flush>
         {attempts.length ? (
           <ol aria-label="Attempts" className="divide-y divide-line">
             {attempts.map((a) => (
-              <li key={a.attemptNo} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm">
+              <li
+                key={a.attemptNo}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm"
+              >
                 <span className="font-mono">#{a.attemptNo}</span>
                 <AttemptStatusPill status={a.status} />
                 {a.errorCode ? <Tag>{a.errorCode}</Tag> : null}
                 <span className="font-mono text-xs text-fg-2">{a.workerId}</span>
-                <span className="font-mono text-xs text-fg-2">{a.tokens.toLocaleString("en-US")} tokens</span>
+                <span className="font-mono text-xs text-fg-2">
+                  {a.tokens.toLocaleString("en-US")} tokens
+                </span>
               </li>
             ))}
           </ol>
@@ -104,7 +128,10 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
         {versions.length ? (
           <ol aria-label="Versions" className="divide-y divide-line">
             {versions.map((v) => (
-              <li key={v.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm">
+              <li
+                key={v.id}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm"
+              >
                 <span className="font-mono">v{v.version}</span>
                 <span>{v.kind === "human_edit" ? "edited by owner" : "agent output"}</span>
                 <span className="text-xs text-fg-2">{v.author}</span>

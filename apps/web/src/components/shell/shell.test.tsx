@@ -78,3 +78,11 @@ describe("Nav and Badges", () => {
     expect(screen.getByText("Recorded 2026-12-01")).toBeInTheDocument();
   });
 });
+
+describe("demo banner", () => {
+  it("states the mode in the exact words", async () => {
+    const { DemoBanner } = await import("./demo-banner");
+    render(<DemoBanner />);
+    expect(screen.getByRole("status").textContent).toBe("Public demo: read-only, recorded data");
+  });
+});

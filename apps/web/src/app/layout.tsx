@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { recordingDate } from "@orchestrator/ai";
 import { getEnv } from "@orchestrator/shared";
+import { DemoBanner } from "@/components/shell/demo-banner";
 import { Badges } from "@/components/shell/badges";
 import { Nav } from "@/components/shell/nav";
 import { THEME_INIT_SCRIPT } from "@/components/shell/theme";
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Nav />
         </div>
         <div id="content" tabIndex={-1} className="flex min-w-0 flex-col outline-none">
+          {getEnv().PUBLIC_DEMO ? <DemoBanner /> : null}
           <Badges provider={provider} recordedOn={provider === "replay" ? recordingDate() : null} />
           {children}
         </div>

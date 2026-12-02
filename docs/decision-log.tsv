@@ -52,3 +52,4 @@ timestamp	phase	decision	why	evidence	result
 2026-12-01T14:54:18Z	S1	fix run list links so seeded runs open from the UI	smoke on the protected deploy found no link from list to run	apps/web/src/app/run-list.tsx	fixed, redeploy next
 2026-12-01T15:10:00Z	S2	ship v1.0.0: redeploy prod, verify, tag, release	S1 fix needed a redeploy; protection must stay ON	verify-private PASS; vercel curl run detail and report 200	ok
 2026-12-02T20:00:00Z	public-demo	PR1 central guard in proxy.ts plus read-only pool	deny by default so a new route cannot forget it	docs/decisions.md ADR-225	in progress
+2026-12-02	public-demo	PR2 replay by exact scenario id, banner, controls hidden	model-backed start becomes a redirect to a seeded recorded run; unknown input gets a friendly 404	apps/web/src/app/api/replay/route.ts	in progress

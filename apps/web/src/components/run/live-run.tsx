@@ -9,13 +9,13 @@ import { TaskList } from "./task-list";
 import { UsageTicker } from "./usage-ticker";
 import { useLiveRun, type LiveOptions } from "./use-live-run";
 
-export function LiveRun(props: LiveOptions) {
+export function LiveRun(props: LiveOptions & { readOnly?: boolean }) {
   const { snapshot, events, status, setStatus } = useLiveRun(props);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <RunStatusPill status={status} />
-        <RunControls runId={props.runId} status={status} onStatus={setStatus} />
+        {props.readOnly ? null : <RunControls runId={props.runId} status={status} onStatus={setStatus} />}
       </div>
       <Panel
         title="Task graph"
