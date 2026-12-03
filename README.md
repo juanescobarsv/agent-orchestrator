@@ -150,6 +150,10 @@ Set `PUBLIC_DEMO=1` to run the app read-only. A guard in `apps/web/src/proxy.ts`
 - Open gaps: no upper bound on usage values in the schema, the worker loop does not retry a failed claim, and researcher passage selection caps at 40 passages. See [docs/decision-log.tsv](docs/decision-log.tsv).
 - Next: record a real GIF and walkthrough, add a retry in the worker loop, and measure coverage.
 
+## Pull request history
+
+The written trail of every merged pull request is in [docs/pr-history.md](docs/pr-history.md).
+
 ## Author
 
 **Juan Escobar**
