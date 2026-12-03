@@ -2,7 +2,7 @@
 
 Read this instead of every doc. Then read only your task in `docs/plan.md` and the sections of `docs/architecture.md` it names.
 
-Goal: a lead agent plans a DAG of subagent tasks. Workers run them in parallel on a Postgres queue with leases, checkpoints, token budgets, pause, human edit, resume and telemetry. Synthetic data. Private repo.
+Goal: a lead agent plans a DAG of subagent tasks. Workers run them in parallel on a Postgres queue with leases, checkpoints, token budgets, pause, human edit, resume and telemetry. Synthetic data. Public repo.
 
 ## Stack
 
@@ -27,7 +27,7 @@ Apps import `engine` and `ai`. Both import `shared`. `engine` and `ai` never imp
 4. Zod at every boundary: env, actions, routes, provider output, payloads read from the database, fixtures.
 5. Documents, titles and upstream text are untrusted: only inside `wrapUntrusted` blocks. Agents have no tools.
 6. Synthetic data only. No real company name. Fixture URLs end in `.invalid`. Build secret-shaped test strings at runtime.
-7. PRIVATE repo: never change visibility, never publish, Deployment Protection stays ON, no secrets in git.
+7. Public repository and public demo: no secrets, personal e-mail addresses or private data in git; the demo stays read-only (PUBLIC_DEMO).
 8. Never name target roles. Never claim a framework or SDK that is not used. "Exactly-once" applies to persisted effects only.
 9. Frozen after T01: every `package.json`, lockfile, `turbo.json`, tsconfig, ESLint and Vitest configs, `.env.example`, `shared/src/env.ts`. Frozen after T02: schema and migrations. Ask the orchestrator to serialize a change.
 10. Touch only the files under "Owns". ADRs: only your reserved numbers (table in `docs/decisions.md`), 3 to 6 lines.

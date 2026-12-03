@@ -60,4 +60,4 @@ Lighthouse (mobile preset, 5 runs per page, one machine): performance 100 and ac
 - One person labelled all datasets, the judge shares a model family with the agents, and claims within a finding share a prompt, so intervals are optimistic.
 - Data is synthetic. Lighthouse covers two pages locally, not the Vercel deployment.
 - Open gaps: unbounded usage values in the schema, no retry when a worker claim fails, and a 40-passage cap in researcher scope.
-- The live demo is behind Vercel Deployment Protection and the repository is private.
+- The repository and the live demo are public. The demo is read-only and replays recorded data with no live AI calls.

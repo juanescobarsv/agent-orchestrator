@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/juanescobarsv/agent-orchestrator/actions/workflows/ci.yml/badge.svg) ![version](https://img.shields.io/badge/version-v1.0.0-blue)
 
-> This repository is private. The live demo at https://agent-orchestrator-fawn.vercel.app is behind Vercel Deployment Protection, so it needs a Vercel login with access. The screenshots below show it, and `pnpm demo` runs it locally without any account.
+> Public repository. Live demo: https://agent-orchestrator-fawn.vercel.app (public, read-only demo of recorded data, no live AI calls; the app shows the banner "Public demo: read-only, recorded data"). `pnpm demo` runs it locally without any account.
 
 ![Screenshot of a live run: a task DAG with researcher, critic and synthesizer tasks, an event feed and a usage ticker](docs/screenshots/run-live-dark.png)
 
@@ -160,4 +160,13 @@ The written trail of every merged pull request is in [docs/pr-history.md](docs/p
 
 - GitHub: https://github.com/juanescobarSV
 - LinkedIn: https://www.linkedin.com/in/juanescobarsv/
-- Other projects: see the pinned repositories on the GitHub profile.
+- Other projects:
+  - https://github.com/juanescobarsv/pr-review-copilot
+  - https://github.com/juanescobarsv/churn-radar
+  - https://github.com/juanescobarsv/field-copilot-mobile
+  - https://github.com/juanescobarsv/mcp-gateway
+  - https://github.com/juanescobarsv/teamboard-saas
+  - https://github.com/juanescobarsv/storefront-fake-checkout
+  - https://github.com/juanescobarsv/validated-todo-list
+  - https://github.com/juanescobarsv/rick-and-morty-registry
+  - https://github.com/juanescobarsv/kanban-graphql-board

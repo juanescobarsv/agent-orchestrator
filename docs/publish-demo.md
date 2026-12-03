@@ -53,4 +53,4 @@ curl -s https://<domain>/api/health                    # expect 200
 
 ## 4. Owner decision, after review
 
-This step contradicts the PRIVACY rule in CLAUDE.md, so only the owner decides it and updates that rule first. No agent runs it. Turn off Deployment Protection and change repository visibility yourself. Keep Deployment Protection on until step 3 passes.
+Done: the repository is public and Deployment Protection is off. The demo at https://agent-orchestrator-fawn.vercel.app is public and read-only. If you redo it, keep Deployment Protection on until step 3 passes.
