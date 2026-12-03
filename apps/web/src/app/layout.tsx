@@ -16,7 +16,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000"),
   title: "Agent Orchestrator",
   description: "Parallel multi-agent workflows with durable state, human edits and cost telemetry",
-  robots: { index: false, follow: false },
+  robots:
+    process.env.PUBLIC_DEMO === "1"
+      ? { index: true, follow: true }
+      : { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";
