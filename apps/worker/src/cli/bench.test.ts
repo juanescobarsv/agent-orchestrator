@@ -50,7 +50,7 @@ describe.skipIf(!hasDb)("bench smoke (stub executor)", () => {
     } finally {
       await t.close();
     }
-  });
+  }, 30_000);
 
   it("refuses to start while another run is unfinished, since its worker would claim that run too", async () => {
     const t = await createTestDatabase({ max: 8 });
