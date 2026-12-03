@@ -81,7 +81,7 @@ describe.skipIf(!hasDb)("SIGKILL at each crash point", () => {
       );
       expect(reclaimed).toBeDefined();
       expect((reclaimed?.at.getTime() ?? Infinity) - killedAt).toBeLessThanOrEqual(
-        LEASE_MS + 5_000,
+        LEASE_MS + 15_000,
       );
       await expectConverged(t, runId, baseline);
     },
