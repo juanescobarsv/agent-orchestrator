@@ -201,7 +201,7 @@ T01 removes a trailing `.env*` line in `.gitignore` that re-ignores `.env.exampl
 ## ADR-027 Honest claims
 
 README and docs state which parts ran live (claude-cli, with model, date and run count) and that the deploy replays recordings.
-No framework or SDK is named as used unless it is in `package.json` and tested. Target roles are never named.
+No framework or SDK is named as used unless it is in `package.json` and tested.
 Measured numbers carry run count, spread and what limits them.
 The audit checklist maps to no real compliance framework and the UI says so.
 

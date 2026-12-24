@@ -28,7 +28,7 @@ Apps import `engine` and `ai`. Both import `shared`. `engine` and `ai` never imp
 5. Documents, titles and upstream text are untrusted: only inside `wrapUntrusted` blocks. Agents have no tools.
 6. Synthetic data only. No real company name. Fixture URLs end in `.invalid`. Build secret-shaped test strings at runtime.
 7. Public repository and public demo: no secrets, personal e-mail addresses or private data in git; the demo stays read-only (PUBLIC_DEMO).
-8. Never name target roles. Never claim a framework or SDK that is not used. "Exactly-once" applies to persisted effects only.
+8. Never claim a framework or SDK that is not used. "Exactly-once" applies to persisted effects only.
 9. Frozen after T01: every `package.json`, lockfile, `turbo.json`, tsconfig, ESLint and Vitest configs, `.env.example`, `shared/src/env.ts`. Frozen after T02: schema and migrations. Ask the orchestrator to serialize a change.
 10. Touch only the files under "Owns". ADRs: only your reserved numbers (table in `docs/decisions.md`), 3 to 6 lines.
 11. Tests: local Postgres through `DATABASE_URL_TEST`; shorten leases by config, no fake timers; no wall-clock assertion under 1.5 s; every new test must be able to fail.

@@ -27,8 +27,8 @@ Date: 2026-12-01. Sources: docs/build-log.md, docs/decision-log.tsv (52 decision
 3. Long jobs: run under `caffeinate` and split any run that can exceed the 1 h background limit.
 4. Ship checklist: list which env vars the worker runtime needs for CLI-backed providers (row 25, cli_missing without PATH/HOME).
 
-Higher-risk factory changes are logged in registry/ideas.md, not applied here.
+Higher-risk factory changes are logged in the factory backlog, not applied here.
 
-## Open at ship (see registry/ideas.md, agent-orchestrator section)
+## Open at ship
 
 usageSchema upper bound, worker claim retry, passage cap drop, per-DB daily guard, required e2e check (owner action), and the 2.0x speedup target (not reachable by the DAG bound).

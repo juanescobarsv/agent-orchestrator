@@ -369,7 +369,7 @@ Paths below are relative to the repo root. `web/` means `apps/web/src/`.
 | H2 | Harden | accessibility and state sweep | axe on every page in light and dark: 0 serious or critical; every page has designed empty, loading and error states |
 | H3 | Harden | Lighthouse, mobile, local production build, run list and a completed run | Performance >= 90 and Accessibility >= 95, median of 5 after a warm-up |
 | S1 | Ship | Vercel root `apps/web`, Deployment Protection ON for all deployments, Neon migrated and seeded, `ENGINE_DRIVER=request`, `AI_PROVIDER=replay` | `scripts/verify-private.sh <url>` reports 401, 403 or a 302 to Vercel login; the three flows pass through the authenticated URL with 0 live model calls; cold open to a recorded run within 10 s |
-| D1 | Docs | README, case study, demo GIF, diagram | states what ran live with model, date and run count and that the deploy replays recordings; names no target role and no unused framework or SDK; quick start in at most 4 commands |
+| D1 | Docs | README, case study, demo GIF, diagram | states what ran live with model, date and run count and that the deploy replays recordings; names no unused framework or SDK; quick start in at most 4 commands |
 
 First to restore if capacity remains: an OTLP exporter over `attempts` (ADR-019).
 
