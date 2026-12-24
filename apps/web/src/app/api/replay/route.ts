@@ -27,5 +27,5 @@ export const GET = scrubErrors(async (req: Request) => {
     return Response.json({ error: "no_recording", message: REPLAY_MESSAGE }, { status: 404 });
   }
   // Relative Location: req.url carries the bound host, not the public one.
-  return new Response(null, { status: 303, headers: { location: `/runs/${run.id}` } });
+  return new Response(null, { status: 303, headers: { location: `/runs/${run.id}?replay=1` } });
 });

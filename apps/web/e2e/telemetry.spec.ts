@@ -46,7 +46,7 @@ test("telemetry of the seeded vendor-budget-stop run matches a SQL aggregate ove
   await expect(page.getByText(`${attempts.length} attempts`, { exact: true })).toBeVisible();
 
   await expect(tableRows.filter({ hasText: "Failed" })).toHaveCount(failed);
-  await expect(tableRows.filter({ hasText: "Succeeded on retry" })).toHaveCount(retried);
+  await expect(tableRows.filter({ hasText: "Succeeded on a later attempt" })).toHaveCount(retried);
   await expect(tableRows.filter({ hasText: "Budget stopped" })).toHaveCount(stopped);
   await expect(page.getByTestId("waterfall").locator('[fill="url(#wf-failed)"]')).toHaveCount(
     failed,

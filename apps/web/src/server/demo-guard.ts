@@ -10,6 +10,8 @@ const READ_PATHS: readonly RegExp[] = [
   /^\/api\/replay$/,
   /^\/api\/runs\/[^/]+\/live$/,
   /^\/opengraph-image$/,
+  /^\/icon\.svg$/,
+  /^\/robots\.txt$/,
 ];
 
 export function isDemoMode(env: Record<string, string | undefined> = process.env): boolean {

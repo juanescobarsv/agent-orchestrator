@@ -56,7 +56,8 @@ export function RunList({ runs, now }: { runs: readonly RunListRow[]; now: Date 
       key: "wall",
       header: "Wall time",
       numeric: true,
-      cell: (r) => formatWallTime(r.startedAt, r.endedAt, now),
+      cell: (r) =>
+        `${formatWallTime(r.startedAt, r.endedAt, now)}${r.provider === "replay" ? " (replay speed)" : ""}`,
     },
     {
       key: "tokens",
