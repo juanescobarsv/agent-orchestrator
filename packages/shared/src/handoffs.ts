@@ -24,6 +24,8 @@ export const claimSchema = z.strictObject({
 export const findingSchema = z.strictObject({
   claims: z.array(claimSchema),
   dropped: z.array(z.strictObject({ id: text, text, reason: text })),
+  /** In-scope documents the researcher did not receive in full, because of the passage cap. */
+  omittedDocuments: z.array(text).optional(),
 });
 export type Finding = z.infer<typeof findingSchema>;
 

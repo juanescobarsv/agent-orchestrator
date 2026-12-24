@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import {
   allScenarios,
@@ -55,6 +56,8 @@ async function record(scenarioId: string, editId: string | undefined): Promise<v
         const hit = known[key];
         if (hit) {
           used[key] = hit;
+          // A reused reply keeps its recorded latency, so the seeded run's timings stay real.
+          await sleep(hit.latencyMs, undefined, { signal });
           return { ...hit, provider: "claude-cli" };
         }
         liveCalls++;

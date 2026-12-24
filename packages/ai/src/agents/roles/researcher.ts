@@ -8,7 +8,7 @@ import {
 } from "@orchestrator/shared";
 import type { CorpusTemplate } from "../../corpus";
 import { validateCitations, wrapUntrusted } from "../../guard";
-import { CLAIM_ID, passagesForScope, renderPassage, safeText, taskSpecSchema } from "../inputs";
+import { CLAIM_ID, renderPassage, safeText, selectPassages, taskSpecSchema } from "../inputs";
 import type { RoleAgent } from "../execute";
 
 const outputSchema = z.strictObject({
@@ -26,7 +26,10 @@ export const researcher: RoleAgent = {
     const parsed = taskSpecSchema.safeParse(input.task.spec);
     if (!parsed.success) throw new ExecutorError("invalid_output", null, "invalid researcher spec");
     const spec = parsed.data;
-    const passages = passagesForScope(input.run.template as CorpusTemplate, spec.scopeTags);
+    const { passages, omittedDocuments } = selectPassages(
+      input.run.template as CorpusTemplate,
+      spec,
+    );
     const user = [
       `Objective:\n${wrapUntrusted("objective", "task", spec.objective, nonce)}`,
       ...passages.map((p) => renderPassage(p, nonce)),
@@ -49,7 +52,11 @@ export const researcher: RoleAgent = {
             });
         }
         const checked = validateCitations(clean, passages);
-        return { claims: checked.valid, dropped: [...checked.dropped, ...dropped] };
+        return {
+          claims: checked.valid,
+          dropped: [...checked.dropped, ...dropped],
+          ...(omittedDocuments.length ? { omittedDocuments } : {}),
+        };
       },
     };
   },
