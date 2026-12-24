@@ -51,27 +51,27 @@ pnpm record --scenario <id> | pnpm eval --suite <name> --split dev | pnpm bench 
 
 ## Tasks
 
-| ID | Title | Wave | Deps |
-| --- | --- | --- | --- |
-| T01 | Toolchain, env, shared contracts, CI Postgres | F | none |
-| T02 | Schema, append-only triggers, DB runtime, test harness | F | T01 |
-| T03 | Corpus generator, market-analysis template, seed | F | T02 |
-| T04 | UI primitives, app shell, health, run list | F | T03 |
-| T05 | DAG rules, plan validation, vendor-audit template | 1 | T03 |
-| T06 | Queue: run creation, events, claim, leases | 1 | T02 |
-| T07 | LLM layer and guards | 1 | T01 |
-| T08 | Telemetry view | 1 | T02, T04 |
-| T09 | Fenced commit, retries, budgets | 2 | T06 |
-| T10 | Agents I: executor, researcher, critic | 2 | T07, T03 |
-| T11 | Run detail: DAG view and start run | 2 | T04, T05, T06 |
-| T12 | Handoff view, citations, report | 2 | T04, T07 |
-| T13 | Worker loop, planning as a task, worker process | 3 | T09, T05, T07 |
-| T14 | Agents II: lead, analyst, synthesizer | 3 | T10, T05 |
-| T15 | Pause, edit, resume, invalidation | 3 | T09, T05 |
-| T16 | Live run UI and deploy drain | 4 | T11, T13, T15 |
-| T17 | Finding editor and diff | 4 | T12, T15 |
-| T18 | Process harness and failure-injection suites | 4 | T13, T15 |
-| T19 | Recorded scenarios, seeded runs, e2e | 5 | T08, T12, T14, T16, T17, T18 |
-| T20 | Eval kit, live evals, speedup | 5 | T14, T18 |
+| ID  | Title                                                  | Wave | Deps                         |
+| --- | ------------------------------------------------------ | ---- | ---------------------------- |
+| T01 | Toolchain, env, shared contracts, CI Postgres          | F    | none                         |
+| T02 | Schema, append-only triggers, DB runtime, test harness | F    | T01                          |
+| T03 | Corpus generator, market-analysis template, seed       | F    | T02                          |
+| T04 | UI primitives, app shell, health, run list             | F    | T03                          |
+| T05 | DAG rules, plan validation, vendor-audit template      | 1    | T03                          |
+| T06 | Queue: run creation, events, claim, leases             | 1    | T02                          |
+| T07 | LLM layer and guards                                   | 1    | T01                          |
+| T08 | Telemetry view                                         | 1    | T02, T04                     |
+| T09 | Fenced commit, retries, budgets                        | 2    | T06                          |
+| T10 | Agents I: executor, researcher, critic                 | 2    | T07, T03                     |
+| T11 | Run detail: DAG view and start run                     | 2    | T04, T05, T06                |
+| T12 | Handoff view, citations, report                        | 2    | T04, T07                     |
+| T13 | Worker loop, planning as a task, worker process        | 3    | T09, T05, T07                |
+| T14 | Agents II: lead, analyst, synthesizer                  | 3    | T10, T05                     |
+| T15 | Pause, edit, resume, invalidation                      | 3    | T09, T05                     |
+| T16 | Live run UI and deploy drain                           | 4    | T11, T13, T15                |
+| T17 | Finding editor and diff                                | 4    | T12, T15                     |
+| T18 | Process harness and failure-injection suites           | 4    | T13, T15                     |
+| T19 | Recorded scenarios, seeded runs, e2e                   | 5    | T08, T12, T14, T16, T17, T18 |
+| T20 | Eval kit, live evals, speedup                          | 5    | T14, T18                     |
 
 F = foundation, sequential, merged before fan-out. After the DAG: H1 compose and `pnpm demo`, H2 accessibility, H3 Lighthouse, S1 ship, D1 docs.

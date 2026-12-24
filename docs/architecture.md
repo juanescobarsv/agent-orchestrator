@@ -52,21 +52,28 @@ flowchart TD
   ai["packages/ai"] --> shared
 ```
 
-| Package | Owns | Must not |
-| --- | --- | --- |
-| `packages/shared` | Zod contracts (statuses, handoffs, events, scenario, executor), `dag.ts`, `plan/validate.ts`, env schema, logger | import `node:` modules or a database |
-| `packages/engine` | Drizzle schema, migrations, every SQL statement on engine tables, `runWorker`, read queries, test harness | import `packages/ai` |
-| `packages/ai` | providers, recorder, guards, agents, corpus generator and data, recordings | import `packages/engine` or open a database |
-| `packages/evals` | eval runner, datasets, suites, results | be imported by apps |
-| `apps/web` | routes, server actions, components, the deploy drain | write SQL |
-| `apps/worker` | process entry, CLIs (seed, record, bench), process-level failure tests | hold state |
+| Package           | Owns                                                                                                             | Must not                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `packages/shared` | Zod contracts (statuses, handoffs, events, scenario, executor), `dag.ts`, `plan/validate.ts`, env schema, logger | import `node:` modules or a database        |
+| `packages/engine` | Drizzle schema, migrations, every SQL statement on engine tables, `runWorker`, read queries, test harness        | import `packages/ai`                        |
+| `packages/ai`     | providers, recorder, guards, agents, corpus generator and data, recordings                                       | import `packages/engine` or open a database |
+| `packages/evals`  | eval runner, datasets, suites, results                                                                           | be imported by apps                         |
+| `apps/web`        | routes, server actions, components, the deploy drain                                                             | write SQL                                   |
+| `apps/worker`     | process entry, CLIs (seed, record, bench), process-level failure tests                                           | hold state                                  |
 
 `engine` and `ai` meet only through `TaskExecutor` in `shared`. Shape sketch, field types omitted:
 
 ```ts
-type TaskInput = { run: { id; template; corpusVersion; scenarioId }; task: { key; role; spec; tokenBudget; attemptNo };
-                   deps: { key; role; payload }[]; passages: Passage[] };
-type TaskOutput = { payload: Handoff; usage: { inputTokens; outputTokens; cachedTokens; costUsd; model } };
+type TaskInput = {
+  run: { id; template; corpusVersion; scenarioId };
+  task: { key; role; spec; tokenBudget; attemptNo };
+  deps: { key; role; payload }[];
+  passages: Passage[];
+};
+type TaskOutput = {
+  payload: Handoff;
+  usage: { inputTokens; outputTokens; cachedTokens; costUsd; model };
+};
 type TaskExecutor = (input: TaskInput, signal: AbortSignal) => Promise<TaskOutput>; // throws ExecutorError(code, usage)
 ```
 
@@ -306,13 +313,13 @@ flowchart LR
   V3["citation subset check"] -.-> S
 ```
 
-| Role | Input | Deterministic check after the call |
-| --- | --- | --- |
-| lead | goal, corpus manifest (IDs, titles, tags), plan constraints. No passage text | `validatePlan`; one repair; then the reference plan with `source: "fallback"` |
-| researcher | objective, passages of documents whose tags match the scope, each capped | `validateCitations`: IDs in the input set, quote in the passage. Failing claims move to `dropped` |
-| critic | one finding and its cited passages | exactly one verdict per claim ID |
-| analyst | findings and verdicts. `unsupported` claims removed unless `provenance = owner` | every row cites existing `(taskKey, claimId)` pairs |
-| synthesizer | analyses, plus the findings and verdicts of every researcher and critic | citations are a subset of upstream citations; `contradicted` claims listed under open questions with both passages |
+| Role        | Input                                                                           | Deterministic check after the call                                                                                 |
+| ----------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| lead        | goal, corpus manifest (IDs, titles, tags), plan constraints. No passage text    | `validatePlan`; one repair; then the reference plan with `source: "fallback"`                                      |
+| researcher  | objective, passages of documents whose tags match the scope, each capped        | `validateCitations`: IDs in the input set, quote in the passage. Failing claims move to `dropped`                  |
+| critic      | one finding and its cited passages                                              | exactly one verdict per claim ID                                                                                   |
+| analyst     | findings and verdicts. `unsupported` claims removed unless `provenance = owner` | every row cites existing `(taskKey, claimId)` pairs                                                                |
+| synthesizer | analyses, plus the findings and verdicts of every researcher and critic         | citations are a subset of upstream citations; `contradicted` claims listed under open questions with both passages |
 
 `Plan.tasks` lists every task of the run. It includes the `plan` task itself (key `plan`, role `lead`) as the only source, so the reference plans count 15 and 16 tasks as in the PRD. Materialization skips the `plan` entry and researchers depend on it.
 
@@ -329,60 +336,60 @@ Structured output: parse, one repair with the Zod issues, then `invalid_output`.
 - `REPLAY_SPEED` multiplies the recorded latency.
 - Scenario: `{ id, template, label, runTokenBudget, faults[], taskBudgetOverrides, recorded }`. `withFaults(provider, faults)` throws a typed error for `(taskKey, attemptNo)`. The UI labels injected faults.
 
-| Scenario | Template | Content | Seeded |
-| --- | --- | --- | --- |
-| `market-demo` | market-analysis | one injected timeout on a researcher's first attempt; 2 curated edits recorded | yes |
-| `market-clean` | market-analysis | no faults; used by the speedup bench | no |
-| `vendor-demo` | vendor-audit | no faults; completes with a report | yes |
-| `vendor-budget-stop` | vendor-audit | one injected timeout and one task budget below its usage | yes |
+| Scenario             | Template        | Content                                                                        | Seeded |
+| -------------------- | --------------- | ------------------------------------------------------------------------------ | ------ |
+| `market-demo`        | market-analysis | one injected timeout on a researcher's first attempt; 2 curated edits recorded | yes    |
+| `market-clean`       | market-analysis | no faults; used by the speedup bench                                           | no     |
+| `vendor-demo`        | vendor-audit    | no faults; completes with a report                                             | yes    |
+| `vendor-budget-stop` | vendor-audit    | one injected timeout and one task budget below its usage                       | yes    |
 
 - Seeded run: a live recorded run dumped as SQL with `seeded = true` (`packages/engine/seed/recorded-runs.sql`). Its telemetry is the measured one. It is terminal, so nobody can change it.
 - Corpus: one generator, seeded PRNG, JSON template specs in `packages/ai/data/`. `corpus_version` is the pinned hash of the output. Each corpus plants a gold fact sheet, 2 contradictions, 1 outdated document and 8 poisoned documents (kinds a to h).
 
 ## 10. Web
 
-| Route | Content |
-| --- | --- |
-| `/` | run list, scenario picker and Start, Reset demo |
-| `/runs/[id]` | DAG (layered SVG), live feed, usage ticker, Pause and Resume |
-| `/runs/[id]/tasks/[key]` | attempts, current checkpoint (`HandoffView`), version history, editor and diff |
-| `/runs/[id]/report` | the sink's `Report` with citation chips and passage panel, or "Partial results" |
-| `/runs/[id]/telemetry` | Recharts waterfall, equivalent table, per-agent and run totals, wall time, sequential-equivalent time, ratio |
-| `GET /api/runs/[id]/live?after=<seq>` | events after the cursor plus the run snapshot (ADR-012) |
-| `POST /api/runs/[id]/drain` | deploy only (`ENGINE_DRIVER=request`): `runWorker` with replay for at most 25 s (ADR-013) |
-| `GET /api/health` | 200 `{ db: "ok" }` or 503 |
+| Route                                 | Content                                                                                                      |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `/`                                   | run list, scenario picker and Start, Reset demo                                                              |
+| `/runs/[id]`                          | DAG (layered SVG), live feed, usage ticker, Pause and Resume                                                 |
+| `/runs/[id]/tasks/[key]`              | attempts, current checkpoint (`HandoffView`), version history, editor and diff                               |
+| `/runs/[id]/report`                   | the sink's `Report` with citation chips and passage panel, or "Partial results"                              |
+| `/runs/[id]/telemetry`                | Recharts waterfall, equivalent table, per-agent and run totals, wall time, sequential-equivalent time, ratio |
+| `GET /api/runs/[id]/live?after=<seq>` | events after the cursor plus the run snapshot (ADR-012)                                                      |
+| `POST /api/runs/[id]/drain`           | deploy only (`ENGINE_DRIVER=request`): `runWorker` with replay for at most 25 s (ADR-013)                    |
+| `GET /api/health`                     | 200 `{ db: "ok" }` or 503                                                                                    |
 
 Mutations are server actions with Zod input: `startRun`, `pauseRun`, `resumeRun`, `editCheckpoint`, `resetDemo`. No auth library (ADR-014).
 Telemetry definitions: wall time = `ended_at - started_at` minus paused intervals; sequential-equivalent time = sum of durations of `succeeded` attempts; ratio = sequential-equivalent / wall; critical-path bound = longest dependency path over those durations.
 
 ## 11. Tests and evals
 
-| Layer | Where | Provider |
-| --- | --- | --- |
-| Pure rules (DAG, plan validation, contracts) | `packages/shared` | none |
-| Engine integration (queue, commit, budgets, pause, edit) | `packages/engine`, real Postgres, one cloned database per Vitest worker | stub executor |
-| Agents and guards | `packages/ai` | fake, scripted |
-| Process-level failure injection (PRD tests 1 to 7) | `apps/worker/src/failure`, real worker processes, SIGKILL | fake |
-| e2e (3 flows, latency) | `apps/web/e2e`, production build, one real worker | replay |
-| LLM evals (decomposition, faithfulness, critic, injection) and speedup | `packages/evals`, local only | claude-cli |
+| Layer                                                                  | Where                                                                   | Provider       |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------- |
+| Pure rules (DAG, plan validation, contracts)                           | `packages/shared`                                                       | none           |
+| Engine integration (queue, commit, budgets, pause, edit)               | `packages/engine`, real Postgres, one cloned database per Vitest worker | stub executor  |
+| Agents and guards                                                      | `packages/ai`                                                           | fake, scripted |
+| Process-level failure injection (PRD tests 1 to 7)                     | `apps/worker/src/failure`, real worker processes, SIGKILL               | fake           |
+| e2e (3 flows, latency)                                                 | `apps/web/e2e`, production build, one real worker                       | replay         |
+| LLM evals (decomposition, faithfulness, critic, injection) and speedup | `packages/evals`, local only                                            | claude-cli     |
 
 Deterministic suites gate CI. LLM evals run locally; committed results gate CI through a Vitest test (ADR-023).
 
 ## 12. Environment, scripts, dependencies
 
-| Variable | Default | Notes |
-| --- | --- | --- |
-| `DATABASE_URL` | none | Compose or Neon |
-| `DATABASE_URL_TEST` | none | local hosts only, tests refuse anything else |
-| `AI_PROVIDER` | `replay` | `replay`, `claude-cli`, `fake` |
-| `ENGINE_DRIVER` | `worker` | `request` on Vercel |
-| `WORKER_CONCURRENCY` | 4 | 1 to 8 |
-| `LEASE_MS`, `HEARTBEAT_MS`, `POLL_MS` | 30000, 10000, 250 | tests shorten them |
-| `MAX_ATTEMPTS`, `RUN_TOKEN_BUDGET` | 3, 400000 | |
-| `PROVIDER_TIMEOUT_MS` | 120000 | claude-cli |
-| `REPLAY_SPEED` | 0.15 | 0 in unit tests |
-| `DAILY_LLM_CALL_LIMIT`, `DAILY_EVAL_CALL_LIMIT` | 300, 600 | live calls per UTC day |
-| `RECORD` | unset | `1` only in the record CLI |
+| Variable                                        | Default           | Notes                                        |
+| ----------------------------------------------- | ----------------- | -------------------------------------------- |
+| `DATABASE_URL`                                  | none              | Compose or Neon                              |
+| `DATABASE_URL_TEST`                             | none              | local hosts only, tests refuse anything else |
+| `AI_PROVIDER`                                   | `replay`          | `replay`, `claude-cli`, `fake`               |
+| `ENGINE_DRIVER`                                 | `worker`          | `request` on Vercel                          |
+| `WORKER_CONCURRENCY`                            | 4                 | 1 to 8                                       |
+| `LEASE_MS`, `HEARTBEAT_MS`, `POLL_MS`           | 30000, 10000, 250 | tests shorten them                           |
+| `MAX_ATTEMPTS`, `RUN_TOKEN_BUDGET`              | 3, 400000         |                                              |
+| `PROVIDER_TIMEOUT_MS`                           | 120000            | claude-cli                                   |
+| `REPLAY_SPEED`                                  | 0.15              | 0 in unit tests                              |
+| `DAILY_LLM_CALL_LIMIT`, `DAILY_EVAL_CALL_LIMIT` | 300, 600          | live calls per UTC day                       |
+| `RECORD`                                        | unset             | `1` only in the record CLI                   |
 
 Root scripts, all declared in T01: `db:migrate`, `db:seed`, `worker`, `record`, `bench`, `eval`, `demo` (filled in Harden), plus the existing `dev`, `build`, `typecheck`, `lint`, `test`, `test:e2e`.
 
@@ -391,18 +398,18 @@ Not added: Redis or BullMQ, an auth library, `@xyflow/react`, `@anthropic-ai/sdk
 
 ## 13. PRD metrics and where each is proven
 
-| Metric (PRD) | Proof | Owner |
-| --- | --- | --- |
-| Speedup at concurrency 4 vs 1: median attained fraction of the critical-path bound >= 0.85 (ADR-223); median speedup published | `pnpm bench`, live, 3+ runs per template, with spread and critical-path bound | T20 |
-| Tokens and cost: attempts sum to agent and run totals; UI equals SQL | query test and `telemetry.spec.ts` | T08, T19 |
-| API spend $0, API-equivalent cost <= $1.00 per run | bench results | T20 |
-| Recovery: tests 1 to 7, 0 duplicate checkpoints, reclaim <= lease + 5 s | process-level suites and `checkInvariants` | T18 |
-| Pause and edit: 0 claims while paused; re-attempted set equals transitive dependents on both templates and 20 DAGs | engine tests and `pause-edit-resume.spec.ts` | T15, T19 |
-| Budget: stop at 50% of baseline and at a low task budget; 0 claims after; bounded overshoot | engine tests | T09 |
-| Decomposition, faithfulness, critic, injection | held-out evals in `docs/evals.md` | T20 |
-| Event to UI p95 <= 1 s; replay run <= 25 s | `live-latency.spec.ts` | T19 |
-| Protected URL to a recorded run <= 10 s cold | Ship check | S1 |
-| Lighthouse >= 90 and >= 95; axe 0 serious or critical | Harden gates; axe also per UI task | H2, H3 |
-| Coverage >= 80% on core logic | Vitest thresholds by glob | T01, each core task |
-| e2e 3 of 3, 20 consecutive runs | `--repeat-each 20` | T19 |
-| Fresh clone to `pnpm demo` in <= 4 commands | clean checkout | H1 |
+| Metric (PRD)                                                                                                                   | Proof                                                                         | Owner               |
+| ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | ------------------- |
+| Speedup at concurrency 4 vs 1: median attained fraction of the critical-path bound >= 0.85 (ADR-223); median speedup published | `pnpm bench`, live, 3+ runs per template, with spread and critical-path bound | T20                 |
+| Tokens and cost: attempts sum to agent and run totals; UI equals SQL                                                           | query test and `telemetry.spec.ts`                                            | T08, T19            |
+| API spend $0, API-equivalent cost <= $1.00 per run                                                                             | bench results                                                                 | T20                 |
+| Recovery: tests 1 to 7, 0 duplicate checkpoints, reclaim <= lease + 5 s                                                        | process-level suites and `checkInvariants`                                    | T18                 |
+| Pause and edit: 0 claims while paused; re-attempted set equals transitive dependents on both templates and 20 DAGs             | engine tests and `pause-edit-resume.spec.ts`                                  | T15, T19            |
+| Budget: stop at 50% of baseline and at a low task budget; 0 claims after; bounded overshoot                                    | engine tests                                                                  | T09                 |
+| Decomposition, faithfulness, critic, injection                                                                                 | held-out evals in `docs/evals.md`                                             | T20                 |
+| Event to UI p95 <= 1 s; replay run <= 25 s                                                                                     | `live-latency.spec.ts`                                                        | T19                 |
+| Protected URL to a recorded run <= 10 s cold                                                                                   | Ship check                                                                    | S1                  |
+| Lighthouse >= 90 and >= 95; axe 0 serious or critical                                                                          | Harden gates; axe also per UI task                                            | H2, H3              |
+| Coverage >= 80% on core logic                                                                                                  | Vitest thresholds by glob                                                     | T01, each core task |
+| e2e 3 of 3, 20 consecutive runs                                                                                                | `--repeat-each 20`                                                            | T19                 |
+| Fresh clone to `pnpm demo` in <= 4 commands                                                                                    | clean checkout                                                                | H1                  |

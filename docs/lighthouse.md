@@ -14,9 +14,9 @@ One warm-up run, then 5 measured runs per page; the script prints median and min
 
 ## Results (2026-12-01, one machine, 5 runs each)
 
-| Page | Performance | Accessibility | LCP ms | TBT ms | CLS |
-| --- | --- | --- | --- | --- | --- |
-| Run list `/` | 100 (100-100) | 100 (100-100) | 752 (752-753) | 13 (11-15) | 0 |
-| Completed run `/runs/c4192a12-...` | 100 (100-100) | 100 (100-100) | 753 (752-755) | 17 (10-21) | 0 |
+| Page                               | Performance   | Accessibility | LCP ms        | TBT ms     | CLS |
+| ---------------------------------- | ------------- | ------------- | ------------- | ---------- | --- |
+| Run list `/`                       | 100 (100-100) | 100 (100-100) | 752 (752-753) | 13 (11-15) | 0   |
+| Completed run `/runs/c4192a12-...` | 100 (100-100) | 100 (100-100) | 753 (752-755) | 17 (10-21) | 0   |
 
 Both pages meet the targets with no code change. The simulated throttling model makes scores stable across runs (spread 0 points). Real-device scores and the Vercel deployment are not measured here.

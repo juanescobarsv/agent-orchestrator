@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { corpusOf, namedDocuments, selectPassages } from "../agents/inputs";
+import { TEMPLATE_REGISTRY, type CorpusTemplate } from "../corpus";
 import { loadRecordings, recordingDate, RECORDING_FILES } from "./recordings";
 import { latestRecordingDate, mergeRecordings, type RecordingFile } from "./recording-files";
+
+type Task = { key: string; role: string; objective: string; scopeTags: string[] };
 
 const realNames = [
   "Google",
@@ -70,6 +74,37 @@ describe("recording files", () => {
         .sort()
         .at(-1),
     );
+  });
+
+  it("send every document a recorded plan assigns to its researcher", () => {
+    let assigned = 0;
+    const missed = RECORDING_FILES.filter((f) => f.meta.edit === null).flatMap((f) => {
+      const template = Object.entries(TEMPLATE_REGISTRY).find(([, t]) =>
+        t.scenarios.some((s) => s.id === f.meta.scenarioId),
+      )?.[0] as CorpusTemplate;
+      const { documents } = corpusOf(template);
+      const plans = Object.values(f.recordings).flatMap(({ text }) => {
+        const tasks = /^\s*(?:```json)?\s*(\{"tasks"[\s\S]*\})/.exec(text)?.[1];
+        return tasks ? [JSON.parse(tasks) as { tasks: Task[] }] : [];
+      });
+      expect(plans.length, f.meta.scenarioId).toBeGreaterThan(0);
+      return plans
+        .flatMap((p) => p.tasks)
+        .filter((t) => t.role === "researcher")
+        .flatMap((t) => {
+          const sent = selectPassages(template, t).passages.map((p) => p.passageId);
+          const named = namedDocuments(
+            t.objective,
+            documents.map((d) => d.id),
+          );
+          assigned += named.size;
+          return documents
+            .filter((d) => named.has(d.id) && !d.passages.every((p) => sent.includes(p.id)))
+            .map((d) => `${f.meta.scenarioId} ${t.key} ${d.id}`);
+        });
+    });
+    expect(assigned).toBeGreaterThan(60);
+    expect(missed).toEqual([]);
   });
 
   it("hold no secret-shaped string, no real company name and only .invalid hosts", () => {
