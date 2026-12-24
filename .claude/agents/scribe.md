@@ -7,4 +7,4 @@ tools: Read, Write, Edit
 maxTurns: 20
 color: gray
 ---
-Append concise entries to docs/build-log.md, update registry/projects.json (valid JSON, schema in HANDOFF section 8), registry/PORTFOLIO.md (coverage matrix, gaps, cross-links, changelog) and registry/ideas.md. Facts only.
+Append concise entries to docs/build-log.md and update the project registry and ideas backlog. Facts only.
