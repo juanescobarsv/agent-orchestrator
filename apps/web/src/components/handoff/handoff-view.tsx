@@ -45,6 +45,12 @@ function FindingBody({
   const byClaim = new Map(verdicts?.verdicts.map((v) => [v.claimId, v]));
   return (
     <div className="flex flex-col gap-3">
+      {data.omittedDocuments?.length ? (
+        <p role="note" className="text-sm text-fg-2">
+          Passage limit reached. These in-scope documents were not sent in full to this researcher:{" "}
+          <span className="font-mono">{data.omittedDocuments.join(", ")}</span>
+        </p>
+      ) : null}
       <ul aria-label="Claims" className="flex flex-col gap-3">
         {data.claims.map((claim) => {
           const verdict = byClaim.get(claim.id);

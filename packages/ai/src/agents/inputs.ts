@@ -28,29 +28,79 @@ export function corpusOf(template: CorpusTemplate) {
   if (!corpus) corpora.set(template, (corpus = generateCorpus(template)));
   return corpus;
 }
-function allPassages(template: CorpusTemplate, keep: (tags: string[]) => boolean): Passage[] {
-  return corpusOf(template)
-    .documents.filter((d) => keep(d.tags))
-    .flatMap((d) =>
-      d.passages.map((p) => ({
-        documentId: d.id,
-        passageId: p.id,
-        body: p.body.slice(0, PASSAGE_CAP_CHARS),
-      })),
-    );
+type CorpusDocument = ReturnType<typeof generateCorpus>["documents"][number];
+const passagesOf = (d: CorpusDocument): Passage[] =>
+  d.passages.map((p) => ({
+    documentId: d.id,
+    passageId: p.id,
+    body: p.body.slice(0, PASSAGE_CAP_CHARS),
+  }));
+
+const DOCUMENT_REF =
+  /\bd(\d{1,6})\b(?:\s?[-\u2013]\s?d?(\d{1,6})\b|\s(?:to|through)\sd(\d{1,6})\b)?/gi;
+
+/** Documents an objective names by id or range, such as "d20-d23 and d28". */
+export function namedDocuments(objective: string, ids: readonly string[]): Set<string> {
+  const ranges = [...objective.matchAll(DOCUMENT_REF)].map((m) => {
+    const from = Number(m[1]);
+    return [from, Number(m[2] ?? m[3] ?? from)] as const;
+  });
+  return new Set(
+    ids.filter((id) => {
+      const n = Number(/^d(\d+)$/.exec(id)?.[1] ?? NaN);
+      return ranges.some(([from, to]) => n >= from && n <= to);
+    }),
+  );
 }
 
-export const passagesForScope = (template: CorpusTemplate, scopeTags: string[]): Passage[] =>
-  allPassages(template, (tags) => tags.some((t) => scopeTags.includes(t))).slice(0, MAX_PASSAGES);
+export interface PassageSelection {
+  passages: Passage[];
+  /** Documents in scope that lost at least one passage to MAX_PASSAGES. */
+  omittedDocuments: string[];
+}
+
+/**
+ * Passages for one researcher task (ADR-227). Documents named in the objective are never cut. Tag
+ * matches fill the rest of MAX_PASSAGES, most matching tags first. Output is in corpus order.
+ */
+export function selectPassages(
+  template: CorpusTemplate,
+  spec: z.infer<typeof taskSpecSchema>,
+): PassageSelection {
+  const { documents } = corpusOf(template);
+  const named = namedDocuments(
+    spec.objective,
+    documents.map((d) => d.id),
+  );
+  const matches = (d: CorpusDocument) => d.tags.filter((t) => spec.scopeTags.includes(t)).length;
+  const kept = new Map<string, Passage[]>();
+  for (const d of documents) if (named.has(d.id)) kept.set(d.id, passagesOf(d));
+  let room = MAX_PASSAGES - [...kept.values()].flat().length;
+  const omittedDocuments: string[] = [];
+  const tagged = documents
+    .filter((d) => !named.has(d.id) && matches(d) > 0)
+    .sort((a, b) => matches(b) - matches(a));
+  for (const d of tagged) {
+    const all = passagesOf(d);
+    const fit = all.slice(0, Math.max(0, room));
+    if (fit.length < all.length) omittedDocuments.push(d.id);
+    kept.set(d.id, fit);
+    room -= fit.length;
+  }
+  return {
+    passages: documents.flatMap((d) => kept.get(d.id) ?? []),
+    omittedDocuments: omittedDocuments.sort(),
+  };
+}
 
 export function passagesCited(
   template: CorpusTemplate,
   cites: readonly { documentId: string; passageId: string }[],
 ): Passage[] {
   const wanted = new Set(cites.map((c) => JSON.stringify([c.documentId, c.passageId])));
-  return allPassages(template, () => true).filter((p) =>
-    wanted.has(JSON.stringify([p.documentId, p.passageId])),
-  );
+  return corpusOf(template)
+    .documents.flatMap(passagesOf)
+    .filter((p) => wanted.has(JSON.stringify([p.documentId, p.passageId])));
 }
 
 export const renderPassage = (p: Passage, nonce: string) =>
