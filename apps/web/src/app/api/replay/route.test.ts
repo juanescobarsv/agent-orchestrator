@@ -57,9 +57,9 @@ describe("GET /api/replay in demo mode", () => {
   it("redirects an exact recorded scenario to its recorded run", async () => {
     const res = await call("?scenario=market-demo");
     expect(res.status).toBe(303);
-    expect(res.headers.get("location")).toBe(`/runs/${RUN_A}`);
+    expect(res.headers.get("location")).toBe(`/runs/${RUN_A}?replay=1`);
     const other = await call("?scenario=vendor-demo");
-    expect(other.headers.get("location")).toBe(`/runs/${RUN_B}`);
+    expect(other.headers.get("location")).toBe(`/runs/${RUN_B}?replay=1`);
   });
 
   it("answers an unknown, near-miss or missing input with the friendly message and no run", async () => {

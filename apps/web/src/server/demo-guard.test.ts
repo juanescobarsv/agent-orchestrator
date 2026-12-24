@@ -89,6 +89,8 @@ describe("demo guard", () => {
       "/api/health",
       "/api/replay?scenario=market-demo",
       `/api/runs/${ID}/live`,
+      "/icon.svg",
+      "/robots.txt",
     ]) {
       const res = await call("GET", path);
       expect(res.status, path).toBe(200);

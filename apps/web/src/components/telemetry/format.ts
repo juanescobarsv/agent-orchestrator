@@ -33,7 +33,7 @@ export const KIND_META: Record<
   },
   retried: {
     icon: "↻",
-    label: "Succeeded on retry",
+    label: "Succeeded on a later attempt",
     color: "var(--color-good)",
     pattern: "vstripe",
     tone: "good",

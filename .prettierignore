@@ -5,9 +5,12 @@ dist
 coverage
 playwright-report
 test-results
-drizzle/meta
-evals/dataset/
-evals/results/
+**/drizzle/meta/
+packages/evals/datasets/
+packages/evals/results/
+packages/ai/recordings/
+packages/engine/src/testing/reference-dags.json
+docs/evals.md
 apps/web/src/server/samples/
 docs/openapi.json
 docs/badges/

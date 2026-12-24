@@ -79,7 +79,7 @@ describe("TelemetryView", () => {
     expect(rows).toHaveLength(attemptsFixture.length);
     expect(rows.length).toBeGreaterThan(0);
     expect(screen.getByTestId("attempt-row-a1")).toHaveTextContent("Failed");
-    expect(screen.getByTestId("attempt-row-a2")).toHaveTextContent("Succeeded on retry");
+    expect(screen.getByTestId("attempt-row-a2")).toHaveTextContent("Succeeded on a later attempt");
     expect(screen.getByTestId("attempt-row-a3")).toHaveTextContent("Abandoned");
     expect(screen.getByTestId("attempt-row-a4")).toHaveTextContent("Budget stopped");
   });
