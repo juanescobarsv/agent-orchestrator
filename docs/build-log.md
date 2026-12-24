@@ -1,32 +1,33 @@
 # Build log
 
 ## Phase 1 Plan
+
 Architect wrote architecture.md, plan.md (20 tasks: T01-T04 foundation, then 5 waves of 4,4,3,3,2), decisions.md (28 ADRs), agent-brief.md.
 
 ## Branch ledger
 
-| Task | Branch | PR | Status |
-|---|---|---|---|
-| T01 | feat/t01-toolchain-shared-contracts | #3 | merged |
-| T02 | feat/t02-schema-db-runtime | #4 | merged |
-| T03 | feat/t03-corpus-seed | #5 | merged |
-| T04 | feat/t04-ui-shell | #6 | merged |
-| T05 | feat/t05-dag-rules | #8 | merged |
-| T06 | feat/t06-queue | #7 | merged |
-| T07 | feat/t07-llm-layer | #9 | merged |
-| T08 | feat/t08-telemetry | #10 | merged |
-| T09 | feat/t09-fenced-commit | #11 | merged |
-| T10 | feat/t10-agents-i | #14 | merged |
-| T11 | feat/t11-run-detail | #12 | merged |
-| T12 | feat/t12-handoff-report | #15 | merged |
-| T13 | feat/t13-worker-loop | #16 | merged |
-| T14 | feat/t14-agents-ii | #18 | merged |
-| T15 | feat/t15-pause-resume | #13 | merged |
-| T16 | feat/t16-live-ui | #19 | merged |
-| T17 | feat/t17-finding-editor | #17 | merged |
-| T18 | feat/t18-process-harness | #20 | merged |
-| T19 | feat/t19-scenarios-e2e | #22 | merged |
-| T20 | feat/t20-eval-kit | #21 | merged |
+| Task | Branch                              | PR  | Status |
+| ---- | ----------------------------------- | --- | ------ |
+| T01  | feat/t01-toolchain-shared-contracts | #3  | merged |
+| T02  | feat/t02-schema-db-runtime          | #4  | merged |
+| T03  | feat/t03-corpus-seed                | #5  | merged |
+| T04  | feat/t04-ui-shell                   | #6  | merged |
+| T05  | feat/t05-dag-rules                  | #8  | merged |
+| T06  | feat/t06-queue                      | #7  | merged |
+| T07  | feat/t07-llm-layer                  | #9  | merged |
+| T08  | feat/t08-telemetry                  | #10 | merged |
+| T09  | feat/t09-fenced-commit              | #11 | merged |
+| T10  | feat/t10-agents-i                   | #14 | merged |
+| T11  | feat/t11-run-detail                 | #12 | merged |
+| T12  | feat/t12-handoff-report             | #15 | merged |
+| T13  | feat/t13-worker-loop                | #16 | merged |
+| T14  | feat/t14-agents-ii                  | #18 | merged |
+| T15  | feat/t15-pause-resume               | #13 | merged |
+| T16  | feat/t16-live-ui                    | #19 | merged |
+| T17  | feat/t17-finding-editor             | #17 | merged |
+| T18  | feat/t18-process-harness            | #20 | merged |
+| T19  | feat/t19-scenarios-e2e              | #22 | merged |
+| T20  | feat/t20-eval-kit                   | #21 | merged |
 
 - T07 fix round 3: sanitizeMarkdown strips whole `!` runs before `[` and throws when 20 passes do not converge.
 - T10 fix round 1: researcher claim ids must match `/^[A-Za-z0-9_.:-]{1,64}$/` and be unique (bad replies get the single repair, then `invalid_output`); the critic throws `ExecutorError` on a malformed upstream id; the objective is wrapped as untrusted; passage and MAX_PASSAGES caps have tests; canary scope recorded in ADR-146.
@@ -45,4 +46,5 @@ Architect wrote architecture.md, plan.md (20 tasks: T01-T04 foundation, then 5 w
 - S1: Vercel project (root `apps/web`, Deployment Protection ON for all deployments), Neon migrated and seeded (3 seeded runs, 2 corpora), `ENGINE_DRIVER=request`, `AI_PROVIDER=replay`. Smoke through the protected URL found the run list had no link to any run (seeded runs unreachable from the UI); fixed in this PR with a test. `FOR UPDATE SKIP LOCKED` through the Neon pooler checked: returns rows. Reset demo route returns 404 on Vercel.
 - S2: prod redeployed from main 6126399 at https://agent-orchestrator-fawn.vercel.app (protection ON). Anonymous verify-private PASS (redirect to Vercel login). Authenticated smoke via vercel curl: run list has run links, run detail and report return 200. Tagged v1.0.0, release on the private repo.
 - D1: README per the factory template, architecture diagram, case study, demo script. Demo GIF and walkthrough not recorded (no headless capture); marked pending in the README. Repo description and topics set; visibility untouched.
-- Public demo mode (2026-12-02), resumed after Docker returned. PR #32 guard (`proxy.ts`, deny by default, read-only pool, ADR-225, `docs/publish-demo.md`), PR #33 replay route `/api/replay`, banner, controls hidden, no-network test, PR #34 body cap, per-IP counter table (migration 0002, own write role), scrubbed errors, `PUBLIC_DEMO=1` e2e (ADR-226). Gates were local (Actions billing-blocked): typecheck, lint, build, unit suite, e2e (26, then 29 with the demo spec). code-reviewer on every PR, security-reviewer on #32 (no bypass; matcher tightened). Reviewer-found bug fixed: replay redirect used the bound host, now relative. Flake: `bench.test.ts` smoke test hits its 5 s timeout under full parallel load, passes alone; worker suite also failed once when Docker restarted the db container. Not verified: the Neon roles and pooler behaviour on the real Neon database, the deployed behaviour, and the GitHub Actions run. Nothing deployed; the owner runs `docs/publish-demo.md`. Step 4 there (protection off, visibility) conflicts with the CLAUDE.md PRIVACY rule and is the owner's call.
+- Public demo mode (2026-12-02), resumed after Docker returned. PR #32 guard (`proxy.ts`, deny by default, read-only pool, ADR-225, `docs/publish-demo.md`), PR #33 replay route `/api/replay`, banner, controls hidden, no-network test, PR #34 body cap, per-IP counter table (migration 0002, own write role), scrubbed errors, `PUBLIC_DEMO=1` e2e (ADR-226). Gates were local (Actions billing-blocked): typecheck, lint, build, unit suite, e2e (26, then 29 with the demo spec). code-reviewer on every PR, security-reviewer on #32 (no bypass; matcher tightened). Reviewer-found bug fixed: replay redirect used the bound host, now relative. Flake: `bench.test.ts` smoke test hits its 5 s timeout under full parallel load, passes alone; worker suite also failed once when Docker restarted the db container. Not verified: the Neon roles and pooler behaviour on the real Neon database, the deployed behaviour, and the GitHub Actions run. Nothing deployed; the owner runs `docs/publish-demo.md`.
+- Audit fixes (2026-12-24): assigned documents are never cut from a researcher's input (ADR-227); demo runs re-recorded with full coverage and real latencies; injection scoring counts only delivered attacks and the bench was re-run (ADR-228); "Replay run" plays the stored events over time and run pages say what their timings mean; `pnpm format:check` added to CI.

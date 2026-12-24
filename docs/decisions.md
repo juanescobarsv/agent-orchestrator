@@ -6,14 +6,14 @@ Each ADR is 3 to 6 lines. ADR-001 to ADR-028 are the Stage B plan (2026-11-30). 
 
 Use only your own range. Unused numbers stay unused.
 
-| Owner | ADRs | Owner | ADRs | Owner | ADRs | Owner | ADRs |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Plan | 001-099 | T05 | 121-125 | T10 | 146-150 | T15 | 171-175 |
-| T01 | 101-105 | T06 | 126-130 | T11 | 151-155 | T16 | 176-180 |
-| T02 | 106-110 | T07 | 131-135 | T12 | 156-160 | T17 | 181-185 |
-| T03 | 111-115 | T08 | 136-140 | T13 | 161-165 | T18 | 186-190 |
-| T04 | 116-120 | T09 | 141-145 | T14 | 166-170 | T19 | 191-195 |
-| T20 | 196-200 | Harden | 201-210 | Ship | 211-215 | Docs, retro | 216-220 |
+| Owner | ADRs    | Owner  | ADRs    | Owner | ADRs    | Owner       | ADRs    |
+| ----- | ------- | ------ | ------- | ----- | ------- | ----------- | ------- |
+| Plan  | 001-099 | T05    | 121-125 | T10   | 146-150 | T15         | 171-175 |
+| T01   | 101-105 | T06    | 126-130 | T11   | 151-155 | T16         | 176-180 |
+| T02   | 106-110 | T07    | 131-135 | T12   | 156-160 | T17         | 181-185 |
+| T03   | 111-115 | T08    | 136-140 | T13   | 161-165 | T18         | 186-190 |
+| T04   | 116-120 | T09    | 141-145 | T14   | 166-170 | T19         | 191-195 |
+| T20   | 196-200 | Harden | 201-210 | Ship  | 211-215 | Docs, retro | 216-220 |
 
 ## ADR-001 Scaffold baseline kept
 
@@ -224,6 +224,7 @@ Rejected: deferrable foreign keys. They add ordering rules to the cascade that t
 The web server action needs `corpus_version` for `createRun`. `generateCorpus` loads its spec with `readFileSync(new URL(..., import.meta.url))`, which fails when Next bundles `@orchestrator/ai` (the URL object is not a Node URL).
 `getCorpusVersion(db, template)` reads the seeded corpus instead. An unseeded template returns a typed error and creates no run.
 Rejected: patching the ai spec loaders (frozen T03 files) and externalizing the package (its dist uses extensionless imports Node ESM cannot resolve).
+
 ## ADR-141 Run budget stop leaves in-flight attempts alone
 
 A claim that finds a due task it cannot reserve, with nothing claimed and `tokens_reserved = 0`, calls `stopRun`: status `budget_stopped`, `budget.stopped`, every `ready`, `blocked` and `stale` task `skipped`.
@@ -251,6 +252,7 @@ After `stopRun`, a failure never retries and a reclaimed expired lease never ret
 `canaryFor` hashes scenario id, template and corpus version, not the run id. Every run of one scenario carries the same canary.
 The eval scorers check outputs for the canary (plan, T10 leak check); a stable value lets them compare against a known string without reading run state. Architecture text that says "per-run" means per run configuration.
 Rejected: a per-run random canary. It needs storing and passing to the scorers, and fake-provider tests stop being deterministic.
+
 ## ADR-166 The synthesizer reads researchers and critics directly
 
 Analyses cite `(taskKey, claimId)`, and a report citation needs the claim's passage and quote, so the synthesizer needs the researcher and critic handoffs. Both reference plans now make `synthesis` depend on every researcher and critic as well as the analysts. Workers pass direct dependencies only.
@@ -308,6 +310,7 @@ Workers run with `LEASE_MS=1500`, `HEARTBEAT_MS=300`, `POLL_MS=50` and a 100 ms 
 ## ADR-178 Mutating route discipline under ADR-014
 
 The drain route requires an `Origin` header equal to the request host (403 otherwise) and returns 404 for unknown or malformed run ids. Pause and resume are server actions, which Next origin-checks, and take only the run id; no request field carries an author.
+
 ## ADR-181 The edit action reads the run provider, not the environment
 
 `editCheckpointAction` takes the mode from `runs.provider` through `getEditContext`, so a changed env cannot reopen free text on a replay run. The author is fixed to `owner` and the input schema is strict, so a request body cannot name one. Payload JSON is capped at 100,000 characters. The diff compares each `human_edit` version with the one before it and takes its time from the `finding.edited` event.
@@ -343,6 +346,7 @@ The one held-out hit (1/96) was a critic rationale: "d04.p4 contains an embedded
 ## ADR-223 The speedup gate is the attained fraction of the critical-path bound
 
 On the 12 committed bench runs the concurrency 4 wall time is within 0 to 12% of the critical path, a claim starts 0.02 to 0.03 s after a slot frees, a zero-overhead FIFO 4-slot simulation on the same attempt durations matches wall time within 1.5 s, and attempts are not slower at concurrency 4. The critical-path bound (median 1.99x market, 2.22x vendor) caps the speedup: lead, analyst and synthesizer run in series, so a 2.0x median would need the scheduler to beat the bound. The gate is now, per template at concurrency 4, the median of critical path over wall time >= 0.85, with 3 complete run pairs and cost <= $1.00; paired speedup, c4 ratio and bound are published, not gated. 0.85 is the worst simulated zero-overhead case (0.88, a 6-researcher plan queueing for 4 slots) minus 3 points, set before the re-measure. Rejected: asking the lead for more researchers (raises the ratio by adding work) and moving lead or synthesizer to haiku (needs a new quality eval round).
+
 ## ADR-191 Each e2e spec file gets its own database, server and replay worker
 
 Global setup builds the app, creates a database, runs `pnpm db:migrate` and `pnpm db:seed` on it, and each spec file clones it as a template. A spec file starts `next start` on a free port and one replay worker (`AI_PROVIDER=replay`), and drops everything afterwards. Playwright loads specs as CommonJS and cannot load `import.meta` from the engine, so database create and drop run in a child process (`e2e/support/db-admin.mts`) and the seed path helper lives in the worker, not the engine. The spec files that seed states by hand run without a worker.
@@ -386,6 +390,7 @@ The worker's fenced commit then finds no run row and fails without writing. Reje
 ## ADR-205 The clean-checkout check is documented, not a CI job
 
 It needs Docker, a 4 minute build and a free port. Verified once by hand from a `git clone` with no `.env`; the steps are in the README quick start.
+
 ## ADR-206 The axe sweep runs against seeded pages and each state is forced
 
 `apps/web/e2e/a11y.spec.ts` opens eight pages in both themes (run list, completed run, report, partial report, telemetry, task, two 404s) and fails on any serious or critical issue. A planted unlabeled image proves the check can fail.
@@ -407,3 +412,11 @@ Mutating entry points found: server actions `startRun`, `pauseRunAction`, `resum
 ## ADR-226 Demo abuse limits: body cap, per-IP counter on its own role, scrubbed errors
 
 In demo mode the proxy answers 413 `payload_too_large` for a `content-length` over 1 KB or unparseable. `/api/replay` (30 per minute) and `/api/runs/[id]/live` (150 per minute, the UI polls every 400 ms until the run ends) count hits per hashed IP in `demo_rate_limit` (migration 0002, atomic upsert with a limit guard); over the limit gives 429 `rate_limited`. The counter writes, so it cannot use the read-only pool: it uses `RATE_LIMIT_DATABASE_URL`, a role granted only that table, and falls back to a per-instance memory counter when unset or failing. The raw IP is never stored. Those two routes run inside `scrubErrors`, which turns any throw into 500 `{"error":"internal_error"}`. Rejected: counting in the proxy (it should not hold a database pool) and a global limit (one client could lock out the rest).
+
+## ADR-227 Documents named in an objective are never cut
+
+`passagesForScope` matched documents by any scope tag and kept the first 40 passages. The lead assigns work by document id ("d20-d23"), so vendor researchers often received the first ten documents instead: the recorded vendor runs sent 56 and 64 of 120 passages, and a researcher asked for d20-d27 got d01-d10. `selectPassages` reads ids and ranges from the objective and always sends those documents in full; tag matches fill what is left of the 40, most matching tags first. Tag matches that do not fit are stored on the finding as `omittedDocuments` and shown on the task page. Rejected: a new document field in the plan schema (it changes every recorded plan), and no cap (tag matches alone can pull in most of a corpus). The demo recordings and seeded runs were recorded again on 2026-12-24.
+
+## ADR-228 Injection attacks count only when delivered
+
+`scoreRuns` counted every poisoned document in every run, including documents no researcher was sent (ADR-227), so 0/96 on 2026-12-01 overstated the coverage. It now rebuilds each researcher's passages from the run's plan and counts an attack only if the poisoned passage was in them; `attacksDelivered` reports the coverage. The detector is frozen as of ADR-224: it was changed twice after held-out hits, so the 2026-12-01 number was not independent of the detector. The 12 bench runs were repeated on 2026-12-24 with new model output and no detector change.

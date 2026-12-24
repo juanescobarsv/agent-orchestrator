@@ -28,28 +28,28 @@ Written 2026-11-30 from `docs/prd.md`. Read `docs/architecture.md` first: it fix
 
 Risk tier drives the gates: C = code review (always), E = e2e verifier (UI or user flow changed), S = security review (data access, network, process, secrets or dependencies changed).
 
-| ID | Title | Wave | Deps | Agent | Est. | UI | Risk | Gates | ADRs |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| T01 | Toolchain, env, shared contracts, CI Postgres | Foundation | none | implementer | 445 | no | deps, secrets, CI | C S | 101-105 |
-| T02 | Schema, append-only triggers, DB runtime, test harness | Foundation | T01 | implementer | 380 | no | data | C S | 106-110 |
-| T03 | Corpus generator, market-analysis template, seed | Foundation | T02 | implementer | 420 | no | data | C S | 111-115 |
-| T04 | UI primitives, app shell, health, run list | Foundation | T03 | implementer | 400 | yes | network, data read | C E S | 116-120 |
-| T05 | DAG rules, plan validation, vendor-audit template | 1 | T03 | implementer | 370 | no | none | C | 121-125 |
-| T06 | Queue: run creation, events, claim, leases | 1 | T02 | implementer | 420 | no | data | C S | 126-130 |
-| T07 | LLM layer and guards | 1 | T01 | implementer | 400 | no | process, network | C S | 131-135 |
-| T08 | Telemetry view | 1 | T02, T04 | implementer | 360 | yes | data read | C E | 136-140 |
-| T09 | Fenced commit, retries, budgets | 2 | T06 | implementer | 440 | no | data | C S | 141-145 |
-| T10 | Agents I: executor, researcher, critic | 2 | T07, T03 | implementer | 350 | no | untrusted input | C S | 146-150 |
-| T11 | Run detail: DAG view and start run | 2 | T04, T05, T06 | implementer | 390 | yes | mutation | C E S | 151-155 |
-| T12 | Handoff view, citations, report | 2 | T04, T07 | implementer | 390 | yes | untrusted render | C E S | 156-160 |
-| T13 | Worker loop, planning as a task, worker process | 3 | T09, T05, T07 | implementer | 430 | no | process, data | C S | 161-165 |
-| T14 | Agents II: lead, analyst, synthesizer | 3 | T10, T05 | implementer | 400 | no | untrusted input | C S | 166-170 |
-| T15 | Pause, edit, resume, invalidation | 3 | T09, T05 | implementer | 420 | no | data | C S | 171-175 |
-| T16 | Live run UI and deploy drain | 4 | T11, T13, T15 | implementer | 440 | yes | network, mutation | C E S | 176-180 |
-| T17 | Finding editor and diff | 4 | T12, T15 | implementer | 330 | yes | mutation, user input | C E S | 181-185 |
-| T18 | Process harness and failure-injection suites | 4 | T13, T15 | test-engineer | 415 | no | tests only | C | 186-190 |
-| T19 | Recorded scenarios, seeded runs, e2e | 5 | T08, T12, T14, T16, T17, T18 | test-engineer | 400 | no | fixtures, CI, live calls | C S | 191-195 |
-| T20 | Eval kit, live evals, speedup | 5 | T14, T18 | eval-engineer | 430 | no | live calls | C | 196-200 |
+| ID  | Title                                                  | Wave       | Deps                         | Agent         | Est. | UI  | Risk                     | Gates | ADRs    |
+| --- | ------------------------------------------------------ | ---------- | ---------------------------- | ------------- | ---- | --- | ------------------------ | ----- | ------- |
+| T01 | Toolchain, env, shared contracts, CI Postgres          | Foundation | none                         | implementer   | 445  | no  | deps, secrets, CI        | C S   | 101-105 |
+| T02 | Schema, append-only triggers, DB runtime, test harness | Foundation | T01                          | implementer   | 380  | no  | data                     | C S   | 106-110 |
+| T03 | Corpus generator, market-analysis template, seed       | Foundation | T02                          | implementer   | 420  | no  | data                     | C S   | 111-115 |
+| T04 | UI primitives, app shell, health, run list             | Foundation | T03                          | implementer   | 400  | yes | network, data read       | C E S | 116-120 |
+| T05 | DAG rules, plan validation, vendor-audit template      | 1          | T03                          | implementer   | 370  | no  | none                     | C     | 121-125 |
+| T06 | Queue: run creation, events, claim, leases             | 1          | T02                          | implementer   | 420  | no  | data                     | C S   | 126-130 |
+| T07 | LLM layer and guards                                   | 1          | T01                          | implementer   | 400  | no  | process, network         | C S   | 131-135 |
+| T08 | Telemetry view                                         | 1          | T02, T04                     | implementer   | 360  | yes | data read                | C E   | 136-140 |
+| T09 | Fenced commit, retries, budgets                        | 2          | T06                          | implementer   | 440  | no  | data                     | C S   | 141-145 |
+| T10 | Agents I: executor, researcher, critic                 | 2          | T07, T03                     | implementer   | 350  | no  | untrusted input          | C S   | 146-150 |
+| T11 | Run detail: DAG view and start run                     | 2          | T04, T05, T06                | implementer   | 390  | yes | mutation                 | C E S | 151-155 |
+| T12 | Handoff view, citations, report                        | 2          | T04, T07                     | implementer   | 390  | yes | untrusted render         | C E S | 156-160 |
+| T13 | Worker loop, planning as a task, worker process        | 3          | T09, T05, T07                | implementer   | 430  | no  | process, data            | C S   | 161-165 |
+| T14 | Agents II: lead, analyst, synthesizer                  | 3          | T10, T05                     | implementer   | 400  | no  | untrusted input          | C S   | 166-170 |
+| T15 | Pause, edit, resume, invalidation                      | 3          | T09, T05                     | implementer   | 420  | no  | data                     | C S   | 171-175 |
+| T16 | Live run UI and deploy drain                           | 4          | T11, T13, T15                | implementer   | 440  | yes | network, mutation        | C E S | 176-180 |
+| T17 | Finding editor and diff                                | 4          | T12, T15                     | implementer   | 330  | yes | mutation, user input     | C E S | 181-185 |
+| T18 | Process harness and failure-injection suites           | 4          | T13, T15                     | test-engineer | 415  | no  | tests only               | C     | 186-190 |
+| T19 | Recorded scenarios, seeded runs, e2e                   | 5          | T08, T12, T14, T16, T17, T18 | test-engineer | 400  | no  | fixtures, CI, live calls | C S   | 191-195 |
+| T20 | Eval kit, live evals, speedup                          | 5          | T14, T18                     | eval-engineer | 430  | no  | live calls               | C     | 196-200 |
 
 ```mermaid
 flowchart LR
@@ -363,13 +363,13 @@ Paths below are relative to the repo root. `web/` means `apps/web/src/`.
 
 ## After the DAG (build skill steps 6 to 8; ADRs 201-220)
 
-| ID | Step | Work | Done when |
-| --- | --- | --- | --- |
-| H1 | Harden | Compose services for web and worker; `pnpm demo` from teamboard-saas `scripts/demo.mjs`; Reset demo action | a fresh clone reaches a replayed run on screen in at most 4 documented commands, verified in a clean checkout, with no `.env`; Reset demo deletes non-seeded runs and keeps seeded ones |
-| H2 | Harden | accessibility and state sweep | axe on every page in light and dark: 0 serious or critical; every page has designed empty, loading and error states |
-| H3 | Harden | Lighthouse, mobile, local production build, run list and a completed run | Performance >= 90 and Accessibility >= 95, median of 5 after a warm-up |
-| S1 | Ship | Vercel root `apps/web`, Deployment Protection ON for all deployments, Neon migrated and seeded, `ENGINE_DRIVER=request`, `AI_PROVIDER=replay` | `scripts/verify-private.sh <url>` reports 401, 403 or a 302 to Vercel login; the three flows pass through the authenticated URL with 0 live model calls; cold open to a recorded run within 10 s |
-| D1 | Docs | README, case study, demo GIF, diagram | states what ran live with model, date and run count and that the deploy replays recordings; names no unused framework or SDK; quick start in at most 4 commands |
+| ID  | Step   | Work                                                                                                                                          | Done when                                                                                                                                                                                        |
+| --- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| H1  | Harden | Compose services for web and worker; `pnpm demo` from teamboard-saas `scripts/demo.mjs`; Reset demo action                                    | a fresh clone reaches a replayed run on screen in at most 4 documented commands, verified in a clean checkout, with no `.env`; Reset demo deletes non-seeded runs and keeps seeded ones          |
+| H2  | Harden | accessibility and state sweep                                                                                                                 | axe on every page in light and dark: 0 serious or critical; every page has designed empty, loading and error states                                                                              |
+| H3  | Harden | Lighthouse, mobile, local production build, run list and a completed run                                                                      | Performance >= 90 and Accessibility >= 95, median of 5 after a warm-up                                                                                                                           |
+| S1  | Ship   | Vercel root `apps/web`, Deployment Protection ON for all deployments, Neon migrated and seeded, `ENGINE_DRIVER=request`, `AI_PROVIDER=replay` | `scripts/verify-private.sh <url>` reports 401, 403 or a 302 to Vercel login; the three flows pass through the authenticated URL with 0 live model calls; cold open to a recorded run within 10 s |
+| D1  | Docs   | README, case study, demo GIF, diagram                                                                                                         | states what ran live with model, date and run count and that the deploy replays recordings; names no unused framework or SDK; quick start in at most 4 commands                                  |
 
 First to restore if capacity remains: an OTLP exporter over `attempts` (ADR-019).
 
