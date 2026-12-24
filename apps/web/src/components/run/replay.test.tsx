@@ -26,7 +26,11 @@ const FINAL: RunSnapshot = {
     tokensUsed: 600,
     planSource: "model",
   },
-  tasks: [task("critic-1", "critic", 300), task("plan", "lead", 100), task("r-1", "researcher", 200)],
+  tasks: [
+    task("critic-1", "critic", 300),
+    task("plan", "lead", 100),
+    task("r-1", "researcher", 200),
+  ],
   edges: [
     { from: "plan", to: "r-1" },
     { from: "r-1", to: "critic-1" },
@@ -97,9 +101,16 @@ describe("ReplayRun", () => {
     render(<ReplayRun snapshot={FINAL} events={EVENTS} durationMs={20_000} />);
     expect(rowsShown()).toBe(1);
     expect(screen.getByTestId("replay-note")).toHaveTextContent("2.0x the recorded speed");
-    for (let i = 0; i < 4; i++) act(() => void vi.advanceTimersToNextTimer());
-    expect(rowsShown()).toBe(5);
-    for (let i = 0; i < 6; i++) act(() => void vi.advanceTimersToNextTimer());
+    const step = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+    step(499);
+    expect(rowsShown()).toBe(1);
+    step(1);
+    expect(rowsShown()).toBe(2);
+    step(4999);
+    expect(rowsShown()).toBe(2);
+    step(1);
+    expect(rowsShown()).toBe(3);
+    for (let i = 0; i < 60; i++) step(500);
     expect(rowsShown()).toBe(EVENTS.length);
     expect(screen.getByTestId("replay-note")).toHaveTextContent("Replay finished");
     fireEvent.click(screen.getByRole("button", { name: "Replay again" }));

@@ -64,16 +64,16 @@ describe("LiveRun", () => {
         fetcher={fetcher}
       />,
     );
-    await waitFor(() => expect(screen.getByTestId("usage-ticker")).toHaveTextContent("1,200 / 10,000"));
+    await waitFor(() =>
+      expect(screen.getByTestId("usage-ticker")).toHaveTextContent("1,200 / 10,000"),
+    );
     const feed = screen.getByRole("list", { name: "Run events" });
     expect(feed).toHaveAttribute("aria-live", "polite");
-    expect(within(feed).getAllByRole("listitem").map((li) => li.textContent?.match(/#(\d+)/)?.[1])).toEqual([
-      "1",
-      "2",
-      "3",
-      "4",
-      "5",
-    ]);
+    expect(
+      within(feed)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent?.match(/#(\d+)/)?.[1]),
+    ).toEqual(["1", "2", "3", "4", "5"]);
     expect(within(feed).getAllByRole("listitem")[0]).toHaveTextContent("task.claimed");
     expect(within(feed).getAllByRole("listitem")[0]).toHaveTextContent("plan");
     expect(afters).toEqual([1, 3, 4]);
@@ -102,7 +102,11 @@ describe("LiveRun", () => {
   });
 
   it("retries a failed drain with backoff and gives up after the bound", async () => {
-    const outcomes: (RunStatus | Error)[] = [new Error("drain 500"), new Error("drain 500"), "completed"];
+    const outcomes: (RunStatus | Error)[] = [
+      new Error("drain 500"),
+      new Error("drain 500"),
+      "completed",
+    ];
     const drainer = vi.fn(async () => {
       const o = outcomes.shift();
       if (o instanceof Error) throw o;
@@ -136,7 +140,9 @@ describe("LiveRun", () => {
         drainer={failing}
       />,
     );
-    await waitFor(() => expect(failing).toHaveBeenCalledTimes(MAX_DRAIN_FAILURES), { timeout: 3000 });
+    await waitFor(() => expect(failing).toHaveBeenCalledTimes(MAX_DRAIN_FAILURES), {
+      timeout: 3000,
+    });
     await act(() => new Promise((r) => setTimeout(r, 300)));
     expect(failing).toHaveBeenCalledTimes(MAX_DRAIN_FAILURES);
   }, 10_000);
@@ -188,7 +194,9 @@ describe("RunControls", () => {
   });
 
   it("shows the typed message of a rejection", async () => {
-    const resume = vi.fn(async () => ({ error: "The run is not in a state that allows this action." }));
+    const resume = vi.fn(async () => ({
+      error: "The run is not in a state that allows this action.",
+    }));
     render(<RunControls runId={RUN_ID} status="paused" onStatus={() => {}} resume={resume} />);
     fireEvent.click(screen.getByRole("button", { name: "Resume" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("not in a state that allows");

@@ -14,7 +14,8 @@ vi.mock("@orchestrator/shared", async (orig) => ({
 }));
 vi.mock("@orchestrator/engine", () => ({
   getLiveRun: state.getLiveRun,
-  getRunSnapshot: async (_db: unknown, id: string) => (state.known.has(id) ? { run: { id } } : null),
+  getRunSnapshot: async (_db: unknown, id: string) =>
+    state.known.has(id) ? { run: { id } } : null,
 }));
 vi.mock("@/server/db", () => ({ getDb: () => ({}) }));
 vi.mock("@/server/runtime", () => ({ drainRun: state.drainRun }));
@@ -65,7 +66,9 @@ describe("GET /api/runs/[id]/live", () => {
 
   it("answers a database failure with a fixed 500 body that leaks nothing", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    state.getLiveRun.mockRejectedValue(new Error("connect ECONNREFUSED postgres://u:pw@db.internal/app"));
+    state.getLiveRun.mockRejectedValue(
+      new Error("connect ECONNREFUSED postgres://u:pw@db.internal/app"),
+    );
     const res = await get(ID);
     const text = await res.text();
     expect(res.status).toBe(500);
@@ -90,7 +93,10 @@ describe("POST /api/runs/[id]/drain", () => {
     const res = await post(ID);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "completed" });
-    expect(state.drainRun).toHaveBeenCalledWith(ID, expect.objectContaining({ signal: expect.anything() }));
+    expect(state.drainRun).toHaveBeenCalledWith(
+      ID,
+      expect.objectContaining({ signal: expect.anything() }),
+    );
   });
 
   it("returns 404 for an unknown or malformed run", async () => {

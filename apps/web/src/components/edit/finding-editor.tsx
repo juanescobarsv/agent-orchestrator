@@ -23,7 +23,8 @@ export function entryBlockReason(p: EditorProps): string | null {
   if (p.role !== "researcher" && p.role !== "analyst") {
     return "Only Finding and Analysis checkpoints can be edited.";
   }
-  if (p.taskStatus !== "succeeded" || !p.hasCheckpoint) return "This task has no checkpoint to edit.";
+  if (p.taskStatus !== "succeeded" || !p.hasCheckpoint)
+    return "This task has no checkpoint to edit.";
   if (p.runStatus !== "paused") return "Pause the run to edit a checkpoint.";
   return null;
 }
@@ -59,12 +60,15 @@ function EditForm(props: EditorProps) {
   const textId = useId();
   const pickId = useId();
 
-  const issues = replay ? [] : validatePayload(text, (v) => handoffSchemaFor(props.role).safeParse(v));
-  const pickerReason = props.editsInRun > 0
-    ? "This run already used its one curated edit."
-    : props.curated.length === 0
-      ? "No curated edits for this task."
-      : null;
+  const issues = replay
+    ? []
+    : validatePayload(text, (v) => handoffSchemaFor(props.role).safeParse(v));
+  const pickerReason =
+    props.editsInRun > 0
+      ? "This run already used its one curated edit."
+      : props.curated.length === 0
+        ? "No curated edits for this task."
+        : null;
   const canSubmit = replay
     ? pickerReason === null && curatedId !== ""
     : issues.length === 0 && text.length <= MAX_PAYLOAD_CHARS;
@@ -73,7 +77,9 @@ function EditForm(props: EditorProps) {
     start(async () => {
       const base = { runId: props.runId, taskKey: props.taskKey };
       setResult(
-        await editCheckpointAction(replay ? { ...base, curatedId } : { ...base, payloadJson: text }),
+        await editCheckpointAction(
+          replay ? { ...base, curatedId } : { ...base, payloadJson: text },
+        ),
       );
     });
 
@@ -107,7 +113,12 @@ function EditForm(props: EditorProps) {
           <label htmlFor={textId} className="text-sm">
             Free text
           </label>
-          <textarea id={textId} disabled rows={2} className="rounded-control border border-line p-2 text-sm" />
+          <textarea
+            id={textId}
+            disabled
+            rows={2}
+            className="rounded-control border border-line p-2 text-sm"
+          />
           <p className="text-sm text-fg-2">free-text edits need claude-cli</p>
         </div>
       ) : (

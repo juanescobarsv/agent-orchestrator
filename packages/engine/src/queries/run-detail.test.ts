@@ -23,7 +23,9 @@ describe.skipIf(!hasDb)("getRunSnapshot", () => {
     await seedCorpus(t.db, {
       template: "market-analysis",
       corpusVersion: "v-test",
-      documents: [{ id: "d1", title: "t", kind: "k", tags: [], passages: [{ id: "p1", body: "b" }] }],
+      documents: [
+        { id: "d1", title: "t", kind: "k", tags: [], passages: [{ id: "p1", body: "b" }] },
+      ],
     });
     expect(await getCorpusVersion(t.db, "market-analysis")).toBe("v-test");
     expect(await getCorpusVersion(t.db, "vendor-audit")).toBeNull();
@@ -65,7 +67,12 @@ describe.skipIf(!hasDb)("getRunSnapshot", () => {
     expect(snap?.run.planSource).toBe("fallback");
     expect(snap?.edges).toEqual([{ from: "plan", to: "r1" }]);
     const row = snap?.tasks.find((x) => x.key === "r1");
-    expect(row).toMatchObject({ status: "failed", attemptNo: 2, tokensUsed: 165, role: "researcher" });
+    expect(row).toMatchObject({
+      status: "failed",
+      attemptNo: 2,
+      tokensUsed: 165,
+      role: "researcher",
+    });
   });
 
   it("keeps tasks, edges and plan source scoped to the requested run", async () => {
@@ -106,7 +113,11 @@ describe.skipIf(!hasDb)("getRunSnapshot", () => {
   it("returns a typed error when a template has more than one corpus version", async () => {
     const doc = { id: "d1", title: "t", kind: "k", tags: [], passages: [{ id: "p1", body: "b" }] };
     await seedCorpus(t.db, { template: "vendor-audit", corpusVersion: "v1", documents: [doc] });
-    await seedCorpus(t.db, { template: "vendor-audit", corpusVersion: "v2", documents: [{ ...doc, id: "d2" }] });
+    await seedCorpus(t.db, {
+      template: "vendor-audit",
+      corpusVersion: "v2",
+      documents: [{ ...doc, id: "d2" }],
+    });
     await expect(getCorpusVersion(t.db, "vendor-audit")).rejects.toBeInstanceOf(CorpusVersionError);
   });
 });

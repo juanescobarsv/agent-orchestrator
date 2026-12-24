@@ -13,7 +13,8 @@ describe("templateNotice", () => {
     const notice = templateNotice(template);
     expect(notice).not.toBe(FALLBACK_NOTICE);
     expect(notice).toBe(
-      (TEMPLATE_REGISTRY as Record<string, { spec: () => { notice: string } }>)[template]?.spec().notice,
+      (TEMPLATE_REGISTRY as Record<string, { spec: () => { notice: string } }>)[template]?.spec()
+        .notice,
     );
   });
 

@@ -101,7 +101,8 @@ export async function commitSuccess(
       })
       .where(eq(tasks.id, task.id));
 
-    if (task.role === "lead" && task.key === "plan") await materializePlan(tx, run, task.id, payload as Plan, config);
+    if (task.role === "lead" && task.key === "plan")
+      await materializePlan(tx, run, task.id, payload as Plan, config);
     await promote(tx, task.runId);
     await appendEventTx(tx, {
       runId: task.runId,

@@ -64,7 +64,10 @@ for (const path of paths) {
       accessibility: { median: median(col("accessibility")), range: spread(col("accessibility")) },
       lcpMs: { median: Math.round(median(col("lcp"))), range: spread(col("lcp").map(Math.round)) },
       tbtMs: { median: Math.round(median(col("tbt"))), range: spread(col("tbt").map(Math.round)) },
-      cls: { median: Number(median(col("cls")).toFixed(3)), range: spread(col("cls").map((x) => Number(x.toFixed(3)))) },
+      cls: {
+        median: Number(median(col("cls")).toFixed(3)),
+        range: spread(col("cls").map((x) => Number(x.toFixed(3)))),
+      },
     }),
   );
 }

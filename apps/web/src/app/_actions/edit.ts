@@ -82,7 +82,8 @@ export async function editCheckpointAction(input: unknown): Promise<EditState> {
     revalidatePath(`/runs/${runId}`, "layout");
     return { ok: true, version: result.version, invalidated: result.invalidated };
   } catch (error) {
-    if (error instanceof RunRejection) return fail(error.code, `${MESSAGES[error.code]} ${error.message}`);
+    if (error instanceof RunRejection)
+      return fail(error.code, `${MESSAGES[error.code]} ${error.message}`);
     throw error;
   }
 }

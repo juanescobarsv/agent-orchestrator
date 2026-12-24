@@ -1,7 +1,11 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ driver: "worker", vercel: undefined as string | undefined, resetDemo: vi.fn() }));
+const state = vi.hoisted(() => ({
+  driver: "worker",
+  vercel: undefined as string | undefined,
+  resetDemo: vi.fn(),
+}));
 
 vi.mock("@orchestrator/shared", async (orig) => ({
   ...(await orig<typeof import("@orchestrator/shared")>()),

@@ -95,7 +95,9 @@ export const reportViewSchema = z.object({
   run: z.object({ id: z.string(), template: z.string(), status: z.enum(RUN_STATUSES) }),
   report: z.object({ taskKey: z.string(), payload: z.unknown() }).nullable(),
   partial: z.object({
-    kept: z.array(z.object({ taskKey: z.string(), role: z.enum(ROLES), version: z.number().int() })),
+    kept: z.array(
+      z.object({ taskKey: z.string(), role: z.enum(ROLES), version: z.number().int() }),
+    ),
     errorCode: z.string().nullable(),
   }),
 });

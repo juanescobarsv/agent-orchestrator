@@ -43,7 +43,11 @@ const send = (extra: Record<string, unknown>) =>
 beforeEach(() => {
   state.ctx = ctx();
   state.editCheckpoint.mockReset();
-  state.editCheckpoint.mockResolvedValue({ checkpointId: "x", version: 2, invalidated: ["critic-1"] });
+  state.editCheckpoint.mockResolvedValue({
+    checkpointId: "x",
+    version: 2,
+    invalidated: ["critic-1"],
+  });
 });
 
 describe("editCheckpointAction", () => {
@@ -76,12 +80,17 @@ describe("editCheckpointAction", () => {
   });
 
   it("reports invalid JSON without calling the engine", async () => {
-    expect(await send({ payloadJson: "{not json" })).toMatchObject({ ok: false, code: "invalid_payload" });
+    expect(await send({ payloadJson: "{not json" })).toMatchObject({
+      ok: false,
+      code: "invalid_payload",
+    });
     expect(state.editCheckpoint).not.toHaveBeenCalled();
   });
 
   it("maps engine rejections to typed messages and rethrows other errors", async () => {
-    state.editCheckpoint.mockRejectedValueOnce(new state.RunRejection("invalid_status", "run is running"));
+    state.editCheckpoint.mockRejectedValueOnce(
+      new state.RunRejection("invalid_status", "run is running"),
+    );
     const out = await send({ payloadJson: "{}" });
     expect(out).toMatchObject({ ok: false, code: "invalid_status" });
     expect(out.ok ? "" : out.message).toContain("paused");
@@ -95,7 +104,10 @@ describe("editCheckpointAction", () => {
     });
 
     it("refuses free text", async () => {
-      expect(await send({ payloadJson: "{}" })).toMatchObject({ ok: false, code: "free_text_disabled" });
+      expect(await send({ payloadJson: "{}" })).toMatchObject({
+        ok: false,
+        code: "free_text_disabled",
+      });
       expect(state.editCheckpoint).not.toHaveBeenCalled();
     });
 
@@ -109,13 +121,17 @@ describe("editCheckpointAction", () => {
     it("refuses an unknown curated edit and a second curated edit in the run", async () => {
       expect(await send({ curatedId: "nope" })).toMatchObject({ code: "unknown_curated_edit" });
       state.ctx = ctx({ editsInRun: 1 }, { provider: "replay" });
-      expect(await send({ curatedId: "qualify-first-claim" })).toMatchObject({ code: "curated_edit_used" });
+      expect(await send({ curatedId: "qualify-first-claim" })).toMatchObject({
+        code: "curated_edit_used",
+      });
       expect(state.editCheckpoint).not.toHaveBeenCalled();
     });
 
     it("offers none for vendor-audit", async () => {
       state.ctx = ctx({}, { provider: "replay", template: "vendor-audit" });
-      expect(await send({ curatedId: "qualify-first-claim" })).toMatchObject({ code: "unknown_curated_edit" });
+      expect(await send({ curatedId: "qualify-first-claim" })).toMatchObject({
+        code: "unknown_curated_edit",
+      });
     });
   });
 });

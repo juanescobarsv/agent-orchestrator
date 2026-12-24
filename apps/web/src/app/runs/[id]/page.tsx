@@ -28,7 +28,8 @@ export default async function RunPage({
   const label = scenarioLabel(run.scenarioId);
   const demo = getEnv().PUBLIC_DEMO;
   const note = timingNote(run.provider, getEnv().AI_PROVIDER);
-  const replay = (await searchParams).replay === "1" && live.events.at(-1)?.type === "run.completed";
+  const replay =
+    (await searchParams).replay === "1" && live.events.at(-1)?.type === "run.completed";
   return (
     <PageBody>
       <PageHeader
