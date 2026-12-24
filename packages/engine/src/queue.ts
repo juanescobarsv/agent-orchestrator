@@ -44,7 +44,8 @@ async function candidateRuns(db: Db, after: RunCursor | null): Promise<RunCursor
 async function reclaimExpired(
   tx: Tx,
   { id: runId, status: runStatus }: { id: string; status: string },
-  config: EngineConfig): Promise<void> {
+  config: EngineConfig,
+): Promise<void> {
   const expired = await tx
     .select()
     .from(tasks)

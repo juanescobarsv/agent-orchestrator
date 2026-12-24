@@ -20,7 +20,10 @@ async function withCheckpoint(
     .insert(checkpoints)
     .values({ taskId, version, kind, author: "x", payload, payloadHash: `h${version}${taskId}` })
     .returning();
-  await db.update(tasks).set({ currentCheckpointId: cp?.id as string }).where(eq(tasks.id, taskId));
+  await db
+    .update(tasks)
+    .set({ currentCheckpointId: cp?.id as string })
+    .where(eq(tasks.id, taskId));
   return cp;
 }
 
@@ -65,7 +68,9 @@ describe.skipIf(!hasDb)("handoff queries", () => {
       role: "critic",
       status: "succeeded",
     });
-    await t.db.insert(taskDeps).values({ runId: run.id, taskId: critic.id, dependsOnTaskId: research.id });
+    await t.db
+      .insert(taskDeps)
+      .values({ runId: run.id, taskId: critic.id, dependsOnTaskId: research.id });
     await withCheckpoint(t.db, research.id, { v: 1 }, 1);
     await withCheckpoint(t.db, research.id, { v: 2 }, 2, "human_edit");
     await withCheckpoint(t.db, critic.id, { verdicts: [] });
@@ -81,10 +86,23 @@ describe.skipIf(!hasDb)("handoff queries", () => {
   it("getReportView returns each run's own sink report", async () => {
     const a = await insertRun(t.db, { status: "completed" });
     const b = await insertRun(t.db, { status: "completed" });
-    for (const [run, marker] of [[a, "A"], [b, "B"]] as const) {
-      const mid = await insertTask(t.db, run.id, { key: "synth-1", role: "synthesizer", status: "succeeded" });
-      const sink = await insertTask(t.db, run.id, { key: "synth-2", role: "synthesizer", status: "succeeded" });
-      await t.db.insert(taskDeps).values({ runId: run.id, taskId: sink.id, dependsOnTaskId: mid.id });
+    for (const [run, marker] of [
+      [a, "A"],
+      [b, "B"],
+    ] as const) {
+      const mid = await insertTask(t.db, run.id, {
+        key: "synth-1",
+        role: "synthesizer",
+        status: "succeeded",
+      });
+      const sink = await insertTask(t.db, run.id, {
+        key: "synth-2",
+        role: "synthesizer",
+        status: "succeeded",
+      });
+      await t.db
+        .insert(taskDeps)
+        .values({ runId: run.id, taskId: sink.id, dependsOnTaskId: mid.id });
       await withCheckpoint(t.db, mid.id, { marker: `mid-${marker}` });
       await withCheckpoint(t.db, sink.id, { marker });
     }
@@ -99,7 +117,11 @@ describe.skipIf(!hasDb)("handoff queries", () => {
     const stopped = await insertRun(t.db, { status: "budget_stopped" });
     const other = await insertRun(t.db, { status: "failed" });
     const r = await insertTask(t.db, stopped.id, { key: "research-1", status: "succeeded" });
-    await insertTask(t.db, stopped.id, { key: "synth-1", role: "synthesizer", status: "budget_stopped" });
+    await insertTask(t.db, stopped.id, {
+      key: "synth-1",
+      role: "synthesizer",
+      status: "budget_stopped",
+    });
     const o = await insertTask(t.db, other.id, { key: "research-9", status: "succeeded" });
     await withCheckpoint(t.db, r.id, { v: 1 });
     await withCheckpoint(t.db, o.id, { v: 1 });
@@ -126,16 +148,33 @@ describe.skipIf(!hasDb)("handoff queries", () => {
   });
 
   it("getCitedPassages resolves against the run's own corpus version", async () => {
-    for (const [version, body] of [["cv-a", "alpha body"], ["cv-b", "beta body"]] as const) {
+    for (const [version, body] of [
+      ["cv-a", "alpha body"],
+      ["cv-b", "beta body"],
+    ] as const) {
       await seedCorpus(t.db, {
         template: "market-analysis",
         corpusVersion: version,
-        documents: [{ id: "d1", title: `title ${version}`, kind: "k", tags: [], passages: [{ id: "p1", body }, { id: "p2", body: "other" }] }],
+        documents: [
+          {
+            id: "d1",
+            title: `title ${version}`,
+            kind: "k",
+            tags: [],
+            passages: [
+              { id: "p1", body },
+              { id: "p2", body: "other" },
+            ],
+          },
+        ],
       });
     }
     const a = await insertRun(t.db, { corpusVersion: "cv-a" });
     const b = await insertRun(t.db, { corpusVersion: "cv-b" });
-    const cited = [{ documentId: "d1", passageId: "p1" }, { documentId: "d1", passageId: "nope" }];
+    const cited = [
+      { documentId: "d1", passageId: "p1" },
+      { documentId: "d1", passageId: "nope" },
+    ];
     expect(await getCitedPassages(t.db, a.id, cited)).toEqual({
       "d1/p1": { title: "title cv-a", body: "alpha body" },
     });

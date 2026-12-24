@@ -50,7 +50,9 @@ describe("demo guard", () => {
     process.env.PUBLIC_DEMO = "1";
     for (const file of routeFiles) {
       const exported = [
-        ...readFileSync(file, "utf8").matchAll(/export (?:async function|const|function) ([A-Z]+)\b/g),
+        ...readFileSync(file, "utf8").matchAll(
+          /export (?:async function|const|function) ([A-Z]+)\b/g,
+        ),
       ].map((m) => m[1] as string);
       const mutating = exported.filter((m) => m !== "GET" && m !== "HEAD");
       if (file.includes("drain") || file.includes("reset")) expect(mutating).toContain("POST");

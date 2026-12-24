@@ -20,7 +20,9 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   if (!view) notFound();
   const { run, report, partial } = view;
   const notice = templateNotice(run.template);
-  const passages = report ? await getCitedPassages(db, run.id, citationsOf("synthesizer", report.payload)) : {};
+  const passages = report
+    ? await getCitedPassages(db, run.id, citationsOf("synthesizer", report.payload))
+    : {};
   return (
     <PageBody>
       <PageHeader
@@ -35,12 +37,20 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           </span>
         }
       />
-      <p role="note" className="rounded-panel border border-line bg-surface px-3 py-2 text-sm text-fg-2">
+      <p
+        role="note"
+        className="rounded-panel border border-line bg-surface px-3 py-2 text-sm text-fg-2"
+      >
         {notice}
       </p>
       {report ? (
         <Panel title="Findings" meta={<span className="font-mono">{report.taskKey}</span>}>
-          <HandoffView runId={run.id} role="synthesizer" payload={report.payload} passages={passages} />
+          <HandoffView
+            runId={run.id}
+            role="synthesizer"
+            payload={report.payload}
+            passages={passages}
+          />
         </Panel>
       ) : (
         <Panel title="Partial results">

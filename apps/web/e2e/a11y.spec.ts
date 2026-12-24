@@ -91,17 +91,27 @@ test("the page exposes an Open Graph image that resolves to a PNG", async ({ pag
 
 test("the error state shows when the database goes away, in both themes", async ({ page }) => {
   test.setTimeout(120_000);
-  const [{ name }] = await rows<{ name: string }>(stack.handle, "select current_database() as name");
-  const admin = createDb(withDatabase(process.env.DATABASE_URL_TEST as string, "postgres"), { max: 1 });
+  const [{ name }] = await rows<{ name: string }>(
+    stack.handle,
+    "select current_database() as name",
+  );
+  const admin = createDb(withDatabase(process.env.DATABASE_URL_TEST as string, "postgres"), {
+    max: 1,
+  });
   try {
     await admin.pool.query(`alter database "${name}" with allow_connections false`);
-    await admin.pool.query("select pg_terminate_backend(pid) from pg_stat_activity where datname = $1", [name]);
+    await admin.pool.query(
+      "select pg_terminate_backend(pid) from pg_stat_activity where datname = $1",
+      [name],
+    );
   } finally {
     await admin.pool.end();
   }
   for (const theme of THEMES) {
     await open(page, "/", theme);
-    await expect(page.getByRole("alert").filter({ hasText: "Could not load" })).toContainText("Could not load this page");
+    await expect(page.getByRole("alert").filter({ hasText: "Could not load" })).toContainText(
+      "Could not load this page",
+    );
     expect(await blocking(page), `error (${theme})`).toEqual([]);
   }
 });

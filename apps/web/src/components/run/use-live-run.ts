@@ -37,7 +37,13 @@ export type LiveOptions = {
 };
 
 export function useLiveRun(opts: LiveOptions) {
-  const { runId, drive = false, intervalMs = POLL_MS, fetcher = fetchLive, drainer = postDrain } = opts;
+  const {
+    runId,
+    drive = false,
+    intervalMs = POLL_MS,
+    fetcher = fetchLive,
+    drainer = postDrain,
+  } = opts;
   const [snapshot, setSnapshot] = useState(opts.snapshot);
   const [events, setEvents] = useState<readonly LiveEvent[]>(opts.events);
   const after = useRef(opts.events.at(-1)?.seq ?? 0);
@@ -97,7 +103,7 @@ export function useLiveRun(opts: LiveOptions) {
       }
     })();
     return () => stop.abort();
-  }, [runId, drive, draining, drainer, setStatus]);
+  }, [runId, drive, draining, drainer, setStatus, intervalMs]);
 
   return { snapshot, events, status, setStatus };
 }

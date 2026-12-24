@@ -109,7 +109,11 @@ function failureOf(
   usage: Usage | null,
 ): { code: ErrorCode; usage: Usage | null; injected?: boolean } {
   if (error instanceof ExecutorError) {
-    return { code: error.code, usage: salvageUsage(error.usage) ?? usage, injected: error.injected };
+    return {
+      code: error.code,
+      usage: salvageUsage(error.usage) ?? usage,
+      injected: error.injected,
+    };
   }
   if (error instanceof PlanInvalid || (error as Error)?.name === "ZodError") {
     return { code: "invalid_output", usage };

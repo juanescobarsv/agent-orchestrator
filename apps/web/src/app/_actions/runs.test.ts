@@ -86,7 +86,9 @@ describe("startRun", () => {
   it("returns an error and creates no run when the corpus has several versions", async () => {
     state.corpusError = true;
     const scenario = availableScenarios("fake")[0];
-    expect(await startRun(null, form(scenario?.id ?? ""))).toEqual({ error: expect.stringContaining("version") });
+    expect(await startRun(null, form(scenario?.id ?? ""))).toEqual({
+      error: expect.stringContaining("version"),
+    });
     expect(state.createRun).not.toHaveBeenCalled();
   });
 

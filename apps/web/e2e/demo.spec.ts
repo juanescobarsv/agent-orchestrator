@@ -25,7 +25,13 @@ test("demo mode: banner, replay of a recorded run, read pages, and no external r
 
   await page.getByLabel("Recorded scenario").selectOption("market-demo");
   await page.getByRole("button", { name: "Replay run" }).click();
-  await page.waitForURL(/\/runs\/[0-9a-f-]{36}$/);
+  await page.waitForURL(/\/runs\/[0-9a-f-]{36}\?replay=1$/);
+  const events = page.getByRole("list", { name: "Run events" }).getByRole("listitem");
+  await expect(page.getByTestId("replay-note")).toContainText("the recorded speed");
+  const early = await events.count();
+  await expect.poll(() => events.count(), { timeout: 15_000 }).toBeGreaterThan(early);
+  await page.getByRole("button", { name: "Skip to end" }).click();
+  await expect(events.last()).toContainText("run.completed");
   await expect(page.getByTestId("demo-banner")).toBeVisible();
   await expect(page.getByTestId("dag-view").getByRole("link").first()).toBeVisible();
   await expect(page.getByRole("button", { name: /pause|resume/i })).toHaveCount(0);

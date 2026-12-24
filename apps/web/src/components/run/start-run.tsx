@@ -24,7 +24,11 @@ export function StartRun({ scenarios }: { scenarios: readonly ScenarioOption[] }
           ))}
         </select>
       </label>
-      <button type="submit" disabled={pending || scenarios.length === 0} className={buttonClass("primary")}>
+      <button
+        type="submit"
+        disabled={pending || scenarios.length === 0}
+        className={buttonClass("primary")}
+      >
         {pending ? "Starting" : "Start run"}
       </button>
       {state?.error ? (

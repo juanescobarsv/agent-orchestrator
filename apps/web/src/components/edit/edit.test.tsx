@@ -52,12 +52,16 @@ describe("FindingEditor JSON mode", () => {
     open();
     const box = screen.getByLabelText("Payload (JSON)");
     expect(screen.getByRole("button", { name: "Save edit" })).toBeEnabled();
-    fireEvent.change(box, { target: { value: JSON.stringify({ claims: [{ id: "c1" }], dropped: [] }) } });
+    fireEvent.change(box, {
+      target: { value: JSON.stringify({ claims: [{ id: "c1" }], dropped: [] }) },
+    });
     const list = screen.getByRole("list", { name: "Validation issues" });
     expect(list.textContent).toContain("claims.0.text");
     expect(screen.getByRole("button", { name: "Save edit" })).toBeDisabled();
     fireEvent.change(box, { target: { value: "{bad" } });
-    expect(screen.getByRole("list", { name: "Validation issues" })).toHaveTextContent("Not valid JSON.");
+    expect(screen.getByRole("list", { name: "Validation issues" })).toHaveTextContent(
+      "Not valid JSON.",
+    );
     expect(screen.getByRole("button", { name: "Save edit" })).toBeDisabled();
   });
 });
@@ -65,7 +69,15 @@ describe("FindingEditor JSON mode", () => {
 describe("FindingEditor replay mode", () => {
   const replay = { ...base, provider: "replay" };
   it("offers curated edits, disables free text and says why", () => {
-    render(<FindingEditor {...replay} curated={[{ id: "a", label: "Edit A" }, { id: "b", label: "Edit B" }]} />);
+    render(
+      <FindingEditor
+        {...replay}
+        curated={[
+          { id: "a", label: "Edit A" },
+          { id: "b", label: "Edit B" },
+        ]}
+      />,
+    );
     open();
     expect(screen.getAllByRole("option")).toHaveLength(2);
     expect(screen.getByLabelText("Free text")).toBeDisabled();
@@ -92,7 +104,10 @@ describe("FindingEditor replay mode", () => {
 describe("diffPayloads", () => {
   it("reports only changed leaves and marks added or removed ones", () => {
     const next = {
-      claims: [{ ...finding.claims[0], text: "Two" }, { id: "c2", text: "New" }],
+      claims: [
+        { ...finding.claims[0], text: "Two" },
+        { id: "c2", text: "New" },
+      ],
       dropped: [],
     };
     const changes = diffPayloads(finding, next);

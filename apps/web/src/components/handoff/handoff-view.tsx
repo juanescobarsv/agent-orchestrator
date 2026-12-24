@@ -61,7 +61,9 @@ function FindingBody({
                 {claim.provenance === "owner" ? <Tag>edited by owner</Tag> : null}
               </div>
               <SafeMarkdown text={claim.text} />
-              {verdict ? <VerdictLine verdict={verdict.verdict} rationale={verdict.rationale} /> : null}
+              {verdict ? (
+                <VerdictLine verdict={verdict.verdict} rationale={verdict.rationale} />
+              ) : null}
               {verdict?.verdict === "contradicted" ? (
                 <p className="text-xs font-medium text-fg-2">Contradicting passages</p>
               ) : null}
@@ -76,7 +78,8 @@ function FindingBody({
           <ul className="flex flex-col gap-1">
             {data.dropped.map((d) => (
               <li key={d.id} className="text-sm">
-                <span className="font-mono text-2xs text-fg-2">{d.id}</span> <SafeMarkdown text={d.text} />
+                <span className="font-mono text-2xs text-fg-2">{d.id}</span>{" "}
+                <SafeMarkdown text={d.text} />
                 <p className="text-xs text-fg-2">Reason: {d.reason}</p>
               </li>
             ))}
@@ -151,7 +154,8 @@ function PlanBody({ data }: { data: Plan }) {
     <ul aria-label="Planned tasks" className="flex flex-col gap-1 text-sm">
       {data.tasks.map((t) => (
         <li key={t.key}>
-          <span className="font-mono text-xs">{t.key}</span> <span className="text-fg-2">{t.role}</span>
+          <span className="font-mono text-xs">{t.key}</span>{" "}
+          <span className="text-fg-2">{t.role}</span>
         </li>
       ))}
     </ul>

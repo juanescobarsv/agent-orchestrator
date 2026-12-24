@@ -11,7 +11,9 @@ export function LiveRun(props: LiveOptions & { readOnly?: boolean }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <RunStatusPill status={status} />
-        {props.readOnly ? null : <RunControls runId={props.runId} status={status} onStatus={setStatus} />}
+        {props.readOnly ? null : (
+          <RunControls runId={props.runId} status={status} onStatus={setStatus} />
+        )}
       </div>
       <RunPanels snapshot={snapshot} events={events} />
     </>

@@ -232,7 +232,11 @@ describe.skipIf(!hasDb)("worker", () => {
       hooks: { afterCommit: () => stop.abort() },
     });
     const [first] = await attemptRows(run.id);
-    expect(first).toMatchObject({ status: "failed", errorCode: "invalid_output", inputTokens: 100 });
+    expect(first).toMatchObject({
+      status: "failed",
+      errorCode: "invalid_output",
+      inputTokens: 100,
+    });
   });
 
   it("a false heartbeat aborts the attempt's signal and nothing is committed", async () => {

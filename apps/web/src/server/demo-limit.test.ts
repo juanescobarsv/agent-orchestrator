@@ -5,7 +5,10 @@ import { scrubErrors } from "./safe-route";
 vi.mock("@orchestrator/engine", () => ({}));
 vi.mock("@orchestrator/shared", async (orig) => ({
   ...(await orig<typeof import("@orchestrator/shared")>()),
-  getEnv: () => ({ PUBLIC_DEMO: process.env.PUBLIC_DEMO === "1", RATE_LIMIT_DATABASE_URL: undefined }),
+  getEnv: () => ({
+    PUBLIC_DEMO: process.env.PUBLIC_DEMO === "1",
+    RATE_LIMIT_DATABASE_URL: undefined,
+  }),
 }));
 
 import { clientKey, demoRateLimit, resetDemoLimitForTests } from "./demo-limit";

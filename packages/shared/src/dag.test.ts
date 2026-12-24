@@ -39,7 +39,13 @@ describe("dag", () => {
   });
 
   it("places a node one layer below its deepest dependency whatever the listing order", () => {
-    const uneven = [node("a"), node("b", "a"), node("c", "b"), node("d", "a", "c"), node("e", "c", "a")];
+    const uneven = [
+      node("a"),
+      node("b", "a"),
+      node("c", "b"),
+      node("d", "a", "c"),
+      node("e", "c", "a"),
+    ];
     expect(layers(uneven)).toEqual([["a"], ["b"], ["c"], ["d", "e"]]);
   });
 

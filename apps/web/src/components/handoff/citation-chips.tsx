@@ -82,7 +82,11 @@ export function CitationChips({
             <p className="text-sm font-medium">
               {passage?.title ?? "Document not found in this run's corpus"}
             </p>
-            <button type="button" onClick={close} className="min-h-11 px-2 text-xs underline md:min-h-6">
+            <button
+              type="button"
+              onClick={close}
+              className="min-h-11 px-2 text-xs underline md:min-h-6"
+            >
               Close
             </button>
           </div>

@@ -20,7 +20,10 @@ export function TaskList({ snapshot }: { snapshot: RunSnapshot }) {
         const needs = edges.filter((e) => e.to === key).map((e) => e.from);
         return (
           <li key={key} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm">
-            <Link href={`/runs/${run.id}/tasks/${encodeURIComponent(key)}`} className="font-mono text-accent underline">
+            <Link
+              href={`/runs/${run.id}/tasks/${encodeURIComponent(key)}`}
+              className="font-mono text-accent underline"
+            >
               {key}
             </Link>
             <span className="text-fg-2">{t.role}</span>
@@ -29,7 +32,8 @@ export function TaskList({ snapshot }: { snapshot: RunSnapshot }) {
               attempt {t.attemptNo}/{t.maxAttempts}
             </span>
             <span className="font-mono text-xs text-fg-2">
-              {t.tokensUsed.toLocaleString("en-US")} / {t.tokenBudget.toLocaleString("en-US")} tokens
+              {t.tokensUsed.toLocaleString("en-US")} / {t.tokenBudget.toLocaleString("en-US")}{" "}
+              tokens
             </span>
             {needs.length ? (
               <span className="text-xs text-fg-2">

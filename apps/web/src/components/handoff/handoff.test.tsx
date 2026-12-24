@@ -27,7 +27,12 @@ const claim = (id: string, over: Record<string, unknown> = {}) => ({
 describe("HandoffView", () => {
   it("shows the designed error state, not raw JSON, for a payload that fails its schema", () => {
     const { container } = render(
-      <HandoffView runId={RUN} role="researcher" payload={{ claims: "bad", secretField: "zzz" }} passages={{}} />,
+      <HandoffView
+        runId={RUN}
+        role="researcher"
+        payload={{ claims: "bad", secretField: "zzz" }}
+        passages={{}}
+      />,
     );
     expect(screen.getByRole("alert")).toHaveTextContent("does not match its schema");
     expect(container.textContent).not.toContain("secretField");
@@ -62,7 +67,10 @@ describe("HandoffView", () => {
       <HandoffView
         runId={RUN}
         role="researcher"
-        payload={{ claims: [claim("c1", { citations: [cite("p-2", "invented quote")] })], dropped: [] }}
+        payload={{
+          claims: [claim("c1", { citations: [cite("p-2", "invented quote")] })],
+          dropped: [],
+        }}
         passages={passages}
       />,
     );
@@ -112,7 +120,10 @@ describe("HandoffView", () => {
         <HandoffView
           runId={RUN}
           role="analyst"
-          payload={{ kind: "trend", rows: [{ text: "Row one", cites: [{ taskKey: "research-1", claimId: "c1" }] }] }}
+          payload={{
+            kind: "trend",
+            rows: [{ text: "Row one", cites: [{ taskKey: "research-1", claimId: "c1" }] }],
+          }}
           passages={{}}
         />
       </>,
@@ -132,7 +143,9 @@ describe("HandoffView", () => {
         { heading: "One", body: "Body one", citations: [cite("p-1")] },
         { heading: "Two", body: "Body two", citations: [cite("p-2", "Revenue fell")] },
       ],
-      openQuestions: [{ text: "Why the gap?", passages: [cite("p-1"), cite("p-2", "Revenue fell")] }],
+      openQuestions: [
+        { text: "Why the gap?", passages: [cite("p-1"), cite("p-2", "Revenue fell")] },
+      ],
     };
     render(<HandoffView runId={RUN} role="synthesizer" payload={payload} passages={passages} />);
     const sections = payload.sections.map((s) => screen.getByRole("region", { name: s.heading }));
@@ -169,7 +182,9 @@ describe("SafeMarkdown", () => {
   it("caps very long input and says it was truncated", () => {
     const { container } = render(<SafeMarkdown text={"a".repeat(MAX_MARKDOWN_CHARS + 500)} />);
     expect(container.textContent).toContain("Text truncated for display.");
-    expect(container.textContent?.replace("Text truncated for display.", "")).toHaveLength(MAX_MARKDOWN_CHARS);
+    expect(container.textContent?.replace("Text truncated for display.", "")).toHaveLength(
+      MAX_MARKDOWN_CHARS,
+    );
   });
 
   it("does not truncate input at the cap", () => {
