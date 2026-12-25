@@ -1,5 +1,6 @@
 import { handoffSchemaFor, type Finding, type Role } from "@orchestrator/shared";
 import { and, eq, sql } from "drizzle-orm";
+import { loadEngineConfig, type EngineConfig } from "./config";
 import { lockRun, type Db } from "./db/client";
 import { checkpoints, tasks } from "./db/schema";
 import { RunRejection } from "./errors";
@@ -13,6 +14,8 @@ export type EditInput = {
   baseVersion: number;
   payload: unknown;
   author?: string;
+  /** Refuse the edit when the run already holds this many human edits. */
+  maxHumanEdits?: number;
 };
 export type EditResult = { checkpointId: string; version: number; invalidated: string[] };
 
@@ -39,11 +42,25 @@ function markOwnerClaims(
   return { payload: { ...next, claims }, changed };
 }
 
-export function editCheckpoint(db: Db, input: EditInput): Promise<EditResult> {
+export function editCheckpoint(
+  db: Db,
+  input: EditInput,
+  config: EngineConfig = loadEngineConfig(),
+): Promise<EditResult> {
   return db.transaction(async (tx) => {
     const run = await lockRun(tx, input.runId);
     if (run.status !== "paused") {
       throw new RunRejection("invalid_status", `edits need a paused run, run is ${run.status}`);
+    }
+    if (input.maxHumanEdits !== undefined) {
+      const [edits] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(checkpoints)
+        .innerJoin(tasks, eq(tasks.id, checkpoints.taskId))
+        .where(and(eq(tasks.runId, input.runId), eq(checkpoints.kind, "human_edit")));
+      if ((edits?.n ?? 0) >= input.maxHumanEdits) {
+        throw new RunRejection("edit_limit", `the run allows ${input.maxHumanEdits} human edit(s)`);
+      }
     }
     const [task] = await tx
       .select()
@@ -118,12 +135,14 @@ export function editCheckpoint(db: Db, input: EditInput): Promise<EditResult> {
           union
           select d.task_id from task_deps d join downstream s on d.depends_on_task_id = s.id
         ) select id from downstream)`;
+    // New inputs get a fresh allowance. attempt_no only grows, because attempts are kept.
+    const allowance = sql`max_attempts = attempt_no + ${config.maxAttempts}::int`;
     // A ready dependent was promoted on the old inputs; blocked sends it back through promotion.
     await tx.execute(
-      sql`update tasks set status = 'blocked' where status = 'ready' and id in ${downstream}`,
+      sql`update tasks set status = 'blocked', ${allowance} where status = 'ready' and id in ${downstream}`,
     );
     const { rows } = await tx.execute<{ id: string; key: string }>(sql`
-      update tasks set status = 'stale'
+      update tasks set status = 'stale', ${allowance}
       where status = 'succeeded' and id in ${downstream}
       returning id, key`);
     rows.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));

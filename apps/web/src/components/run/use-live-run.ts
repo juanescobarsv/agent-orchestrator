@@ -99,7 +99,8 @@ export function useLiveRun(opts: LiveOptions) {
           await new Promise((r) => setTimeout(r, intervalMs * 2 ** failures));
           continue;
         }
-        if (!stop.signal.aborted) setStatus(next);
+        // A terminal status stops the poller, so only the poller sets it, together with the last events.
+        if (!stop.signal.aborted && !TERMINAL.includes(next)) setStatus(next);
       }
     })();
     return () => stop.abort();

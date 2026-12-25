@@ -119,7 +119,7 @@ The project was built by a factory workflow: an architect agent wrote the archit
 
 - 20 planned tasks (T01 to T20) in 4 foundation tasks and 5 waves, then hardening (H1 to H3) and ship (S1, S2) steps.
 - 32 pull requests merged by 2026-12-02, squash merged, listed in [docs/pr-history.md](docs/pr-history.md) (this repository was rebuilt from a cleaned history, so GitHub does not show them).
-- 81 ADRs in [docs/decisions.md](docs/decisions.md); 56 rows in [docs/decision-log.tsv](docs/decision-log.tsv), including fixes with a failing test committed first.
+- 82 ADRs in [docs/decisions.md](docs/decisions.md); 57 rows in [docs/decision-log.tsv](docs/decision-log.tsv), including fixes with a failing test committed first.
 - The human set the scope, the budget limits and the live-run allowance, and owns the release. The agents never changed repository visibility.
 - Review caught real bugs, for example a ReDoS pattern, nested plans and unsafe claim ids. The full trail is in [docs/build-log.md](docs/build-log.md).
 

@@ -47,6 +47,13 @@ const envSchema = z
       .transform((v) => v === "1"),
   })
   .superRefine((env, ctx) => {
+    if (env.HEARTBEAT_MS * 2 > env.LEASE_MS) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["HEARTBEAT_MS"],
+        message: "HEARTBEAT_MS must be at most half of LEASE_MS",
+      });
+    }
     if (env.AI_PROVIDER === "claude-cli" && env.VERCEL) {
       ctx.addIssue({
         code: "custom",

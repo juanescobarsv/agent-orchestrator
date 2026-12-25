@@ -13,7 +13,14 @@ import {
 import { and, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { Pool } from "pg";
-import { commitFailure, commitSuccess, LeaseLost, type FailureOutcome, type Lease } from "./commit";
+import {
+  commitFailure,
+  commitSuccess,
+  LeaseLost,
+  type FailureOutcome,
+  type FailureResult,
+  type Lease,
+} from "./commit";
 import { loadEngineConfig, type EngineConfig } from "./config";
 import * as schema from "./db/schema";
 import type { Db } from "./db/client";
@@ -48,6 +55,7 @@ const log = createLogger();
 /** With the default poll interval the worker rides out about a minute of failed polls, then gives up. */
 const MAX_POLL_FAILURES = 8;
 const MAX_POLL_BACKOFF_MS = 30_000;
+const MAX_FAILURE_COMMITS = 3;
 
 const delay = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
@@ -153,6 +161,22 @@ export async function runWorker(options: RunWorkerOptions): Promise<void> {
   const db: Db = drizzle(pool, { schema });
   const inflight = new Set<Promise<void>>();
 
+  /** Retries a database error while the lease holds: a reclaim would lose the code and the usage. */
+  async function recordFailure(
+    lease: Lease,
+    failure: FailureResult,
+    isLost: () => boolean,
+  ): Promise<FailureOutcome> {
+    for (let tries = 1; ; tries++) {
+      try {
+        return await commitFailure(db, lease, failure, config);
+      } catch (error) {
+        if (error instanceof LeaseLost || isLost() || tries >= MAX_FAILURE_COMMITS) throw error;
+        await delay(config.pollMs * 2 ** tries, signal);
+      }
+    }
+  }
+
   async function attempt(c: ClaimedTask): Promise<void> {
     const lease: Lease = {
       taskId: c.taskId,
@@ -203,11 +227,10 @@ export async function runWorker(options: RunWorkerOptions): Promise<void> {
           code: failure.code,
         });
         try {
-          outcome = await commitFailure(
-            db,
+          outcome = await recordFailure(
             lease,
             { errorCode: failure.code, usage: failure.usage, injected: failure.injected },
-            config,
+            () => lost,
           );
         } catch (commitError) {
           if (!(commitError instanceof LeaseLost)) {

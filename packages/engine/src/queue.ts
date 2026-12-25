@@ -1,3 +1,4 @@
+import { createLogger } from "@orchestrator/shared";
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 import { endAttempt } from "./attempt-end";
 import { stopRun } from "./budget";
@@ -18,6 +19,8 @@ export type ClaimedTask = {
   tokenBudget: number;
   leaseExpiresAt: Date;
 };
+
+const log = createLogger();
 
 const CANDIDATE_RUNS = 50;
 
@@ -179,17 +182,23 @@ export async function claim(
   const claimed: ClaimedTask[] = [];
   if (slots <= 0) return claimed;
   let cursor: RunCursor | null = null;
-  while (claimed.length < slots) {
-    const page = await candidateRuns(db, cursor);
-    for (const run of page) {
-      const remaining = slots - claimed.length;
-      if (remaining <= 0) break;
-      claimed.push(
-        ...(await db.transaction((tx) => claimFromRun(tx, run.id, workerId, remaining, config))),
-      );
+  try {
+    while (claimed.length < slots) {
+      const page = await candidateRuns(db, cursor);
+      for (const run of page) {
+        const remaining = slots - claimed.length;
+        if (remaining <= 0) break;
+        claimed.push(
+          ...(await db.transaction((tx) => claimFromRun(tx, run.id, workerId, remaining, config))),
+        );
+      }
+      if (page.length < CANDIDATE_RUNS) break;
+      cursor = page[page.length - 1] ?? null;
     }
-    if (page.length < CANDIDATE_RUNS) break;
-    cursor = page[page.length - 1] ?? null;
+  } catch (error) {
+    // Each run commits on its own, so the tasks claimed so far are leased and must be started.
+    if (claimed.length === 0) throw error;
+    log.warn("claim_partial", { code: String((error as Error)?.cause ?? error) });
   }
   return claimed;
 }

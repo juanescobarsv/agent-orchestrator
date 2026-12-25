@@ -26,6 +26,7 @@ const REJECTION_MESSAGES: Record<RejectionCode, string> = {
   invalid_task: "That task cannot be changed.",
   invalid_payload: "The request was not valid.",
   not_found: "This run does not exist.",
+  edit_limit: "This run allows no more edits.",
   conflict: "This changed in the meantime. Reload the page and try again.",
 };
 
