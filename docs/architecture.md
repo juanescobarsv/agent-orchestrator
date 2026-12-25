@@ -293,9 +293,9 @@ Run end: all `succeeded` gives `completed`; any `failed` gives `failed`; otherwi
 - `payload_hash = sha256(canonical JSON of payload)`.
 - `input_hash = sha256(prompt version of the role, task spec, corpus version, [dependency key, current payload_hash] sorted by key)`.
 - A task reads the current checkpoint of each dependency. Nothing else is an input.
-- `editCheckpoint` needs a `paused` run and a `succeeded` task with a `Finding` or `Analysis`. It inserts a `human_edit` checkpoint (version + 1, `supersedes_id`, author `owner`), marks changed claims `provenance = owner`, sets every `succeeded` transitive dependent `stale`, writes `finding.edited` and one `task.invalidated` per dependent.
+- `editCheckpoint` needs a `paused` run, a `succeeded` task with a `Finding` or `Analysis`, and the version the editor started from. If that is not the current version it is refused with `conflict` (ADR-235). It inserts a `human_edit` checkpoint (version + 1, `supersedes_id`, author `owner`), marks changed claims `provenance = owner`, sets every `succeeded` transitive dependent `stale`, writes `finding.edited` and one `task.invalidated` per dependent.
 - Resume promotes `stale` tasks whose dependencies are `succeeded`. The others wait for their dependencies.
-- Audit invariant: every `succeeded` task's checkpoint `input_hash` equals the recomputed value.
+- Audit invariant: every `succeeded` task's checkpoint `input_hash` equals the recomputed value (`auditInputHashes`). It holds for runs made since 2026-12-24; the three seeded demo runs were recorded before that and store a hash of another formula (ADR-233).
 
 ## 8. Agents and guardrails (ADR-022)
 
