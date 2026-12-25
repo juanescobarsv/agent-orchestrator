@@ -51,6 +51,10 @@ curl -s -X POST https://<domain>/api/demo/reset        # expect 403 {"error":"de
 curl -s https://<domain>/api/health                    # expect 200
 ```
 
+### Updating the recorded runs
+
+`pnpm db:seed` with the owner connection string adds the recorded runs from `packages/engine/seed/recorded-runs.sql`. It never deletes, so older seeded runs stay in the list; seeding a fresh Neon branch or database gives a clean one. Seed before deploying code that describes the timings of recorded runs.
+
 ## 4. Owner decision, after review
 
 Done: the repository is public and Deployment Protection is off. The demo at https://agent-orchestrator-fawn.vercel.app is public and read-only. If you redo it, keep Deployment Protection on until step 3 passes.
