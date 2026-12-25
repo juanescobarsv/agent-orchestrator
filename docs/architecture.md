@@ -296,7 +296,7 @@ Run end: all `succeeded` gives `completed`; any `failed` gives `failed`; otherwi
 - `payload_hash = sha256(canonical JSON of payload)`.
 - `input_hash = sha256(prompt version of the role, task spec, corpus version, [dependency key, current payload_hash] sorted by key)`.
 - A task reads the current checkpoint of each dependency. Nothing else is an input.
-- `editCheckpoint` needs a `paused` run, a `succeeded` task with a `Finding` or `Analysis`, and the version the editor started from. If that is not the current version it is refused with `conflict` (ADR-235). It inserts a `human_edit` checkpoint (version + 1, `supersedes_id`, author `owner`), marks changed claims `provenance = owner`, sets every `succeeded` transitive dependent `stale` and every `ready` one `blocked` (ADR-193), writes `finding.edited` and one `task.invalidated` per stale dependent.
+- `editCheckpoint` needs a `paused` run, a `succeeded` task with a `Finding` or `Analysis`, and the version the editor started from. If that is not the current version it is refused with `conflict` (ADR-235). It inserts a `human_edit` checkpoint (version + 1, `supersedes_id`, author `owner`), marks changed claims `provenance = owner`, sets every `succeeded` transitive dependent `stale` and every `ready` one `blocked` (ADR-193), gives both a fresh `MAX_ATTEMPTS` allowance (ADR-236), writes `finding.edited` and one `task.invalidated` per stale dependent.
 - Resume promotes `stale` tasks whose dependencies are `succeeded`. The others wait for their dependencies.
 - Audit invariant: every `succeeded` task's checkpoint `input_hash` equals the recomputed value (`auditInputHashes`). It holds for runs made with the ADR-233 worker; the three seeded demo runs were recorded before that change and store a hash of another formula.
 
@@ -389,7 +389,7 @@ Deterministic suites gate CI. LLM evals run locally; committed results gate CI t
 | `AI_PROVIDER`                                   | `replay`          | `replay`, `claude-cli`, `fake`                          |
 | `ENGINE_DRIVER`                                 | `worker`          | `request` on Vercel                                     |
 | `WORKER_CONCURRENCY`                            | 4                 | 1 to 8                                                  |
-| `LEASE_MS`, `HEARTBEAT_MS`, `POLL_MS`           | 30000, 10000, 250 | tests shorten them                                      |
+| `LEASE_MS`, `HEARTBEAT_MS`, `POLL_MS`           | 30000, 10000, 250 | heartbeat at most half the lease; tests shorten them    |
 | `MAX_ATTEMPTS`, `RUN_TOKEN_BUDGET`              | 3, 400000         |                                                         |
 | `PROVIDER_TIMEOUT_MS`                           | 120000            | claude-cli                                              |
 | `REPLAY_SPEED`                                  | 0.15              | 0 in unit tests                                         |

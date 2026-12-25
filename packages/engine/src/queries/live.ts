@@ -1,7 +1,7 @@
 import { EVENT_TYPES } from "@orchestrator/shared";
 import { and, asc, eq, gt } from "drizzle-orm";
 import { z } from "zod";
-import type { Db } from "../db/client";
+import type { Db, Tx } from "../db/client";
 import { events, runs, tasks } from "../db/schema";
 import { getRunSnapshot, runSnapshotSchema } from "./run-detail";
 
@@ -22,7 +22,15 @@ export const liveRunSchema = z.object({
 export type LiveEvent = z.infer<typeof liveEventSchema>;
 export type LiveRun = z.infer<typeof liveRunSchema>;
 
-export async function getLiveRun(db: Db, runId: string, after: number): Promise<LiveRun | null> {
+/** One database snapshot for both reads, so a terminal status never arrives before its events. */
+export function getLiveRun(db: Db, runId: string, after: number): Promise<LiveRun | null> {
+  return db.transaction((tx) => readLiveRun(tx, runId, after), {
+    isolationLevel: "repeatable read",
+    accessMode: "read only",
+  });
+}
+
+async function readLiveRun(db: Db | Tx, runId: string, after: number): Promise<LiveRun | null> {
   const rows = await db
     .select({ seq: events.seq, type: events.type, taskKey: tasks.key, at: events.at })
     .from(events)

@@ -7,12 +7,17 @@ import {
   type LlmUsage,
 } from "./types";
 
+/** Every unclosed "{" costs a scan to the end of the text, and the scan blocks lease heartbeats. */
+const MAX_SCAN_STEPS = 10_000_000;
+
 function firstJsonObject(text: string): unknown {
+  let steps = 0;
   for (let start = text.indexOf("{"); start !== -1; start = text.indexOf("{", start + 1)) {
     let depth = 0;
     let inString = false;
     let escaped = false;
     for (let i = start; i < text.length; i++) {
+      if (++steps > MAX_SCAN_STEPS) return undefined;
       const ch = text[i];
       if (inString) {
         if (escaped) escaped = false;

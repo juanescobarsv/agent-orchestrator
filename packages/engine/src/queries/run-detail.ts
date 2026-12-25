@@ -1,7 +1,7 @@
 import { ROLES, RUN_STATUSES, TASK_STATUSES } from "@orchestrator/shared";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import type { Db } from "../db/client";
+import type { Db, Tx } from "../db/client";
 import { attempts, documents, events, runs, taskDeps, tasks } from "../db/schema";
 
 const taskNodeSchema = z.object({
@@ -52,7 +52,7 @@ export async function getCorpusVersion(db: Db, template: string): Promise<string
 
 const planPayloadSchema = z.object({ source: z.enum(["model", "fallback"]) });
 
-export async function getRunSnapshot(db: Db, runId: string): Promise<RunSnapshot | null> {
+export async function getRunSnapshot(db: Db | Tx, runId: string): Promise<RunSnapshot | null> {
   const [run] = await db.select().from(runs).where(eq(runs.id, runId));
   if (!run) return null;
   const taskRows = await db

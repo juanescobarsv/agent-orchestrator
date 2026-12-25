@@ -45,6 +45,7 @@ const MESSAGES: Record<EditFailure, string> = {
   invalid_input: "The edit request is malformed or too large.",
   free_text_disabled: "Free-text edits need claude-cli.",
   unknown_curated_edit: "That curated edit is not offered for this task.",
+  edit_limit: "This run already used its one curated edit.",
   curated_edit_used: "This run already used its one curated edit.",
 };
 
@@ -63,6 +64,7 @@ export async function editCheckpointAction(input: unknown): Promise<EditState> {
   if (!ctx) return fail("not_found");
 
   let payload: unknown;
+  let maxHumanEdits: number | undefined;
   if (ctx.run.provider === "replay") {
     if (curatedId === undefined) return fail("free_text_disabled");
     const edit = curatedEditsFor(ctx.run.template, taskKey).find((e) => e.id === curatedId);
@@ -71,6 +73,8 @@ export async function editCheckpointAction(input: unknown): Promise<EditState> {
     const current = findingSchema.safeParse(ctx.history.at(-1)?.payload);
     if (!current.success) return fail("invalid_task");
     payload = edit.apply(current.data);
+    // Checked again under the run lock: two edits sent at once both pass the check above.
+    maxHumanEdits = 1;
   } else {
     if (payloadJson === undefined) return fail("invalid_input");
     try {
@@ -87,6 +91,7 @@ export async function editCheckpointAction(input: unknown): Promise<EditState> {
       baseVersion,
       payload,
       author: "owner",
+      ...(maxHumanEdits === undefined ? {} : { maxHumanEdits }),
     });
     revalidatePath(`/runs/${runId}`, "layout");
     return { ok: true, version: result.version, invalidated: result.invalidated };

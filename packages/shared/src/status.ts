@@ -70,15 +70,15 @@ export const RUN_TRANSITIONS = {
   paused: ["running"],
   completed: [],
   failed: [],
-  budget_stopped: [],
+  budget_stopped: ["failed"],
 } as const satisfies Record<RunStatus, readonly RunStatus[]>;
 
 export const TASK_TRANSITIONS = {
   blocked: ["ready", "skipped"],
-  ready: ["running", "skipped"],
+  ready: ["running", "skipped", "blocked"],
   running: ["succeeded", "ready", "failed", "budget_stopped"],
   succeeded: ["stale"],
-  stale: ["ready"],
+  stale: ["ready", "skipped"],
   failed: [],
   skipped: [],
   budget_stopped: [],

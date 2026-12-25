@@ -471,3 +471,8 @@ A failed claim query ended the worker, and so did a connection dropped by Postgr
 ## ADR-235 An edit names the version it started from
 
 Two editors who opened the same version could both save: the second save restored the first editor's claim to the agent's text and, because it differed from the current version, marked it `owner`. Owner claims skip the critic's verdict filter, so agent text gained the owner's authority. `editCheckpoint` now requires `baseVersion` and rejects with `conflict` when it is not current. The editor keeps the version together with its text, so a refresh of the page data cannot pair old text with a newer version. Rejected: merging claim by claim, which needs a rule for claims both editors changed.
+
+## ADR-236 An edit gives its dependents a fresh attempt allowance
+
+A task rerun after an edit kept its old attempt count, so one that had succeeded on its last attempt failed for good on the first timeout or killed worker of the rerun. `editCheckpoint` now sets `max_attempts = attempt_no + MAX_ATTEMPTS` on every dependent it sends back. Rejected: resetting `attempt_no`, because `(task_id, attempt_no)` is unique and attempts are never deleted. The task list can therefore show "attempt 4/6".
+The one curated edit per replay run is now counted under the run lock (`maxHumanEdits`, code `edit_limit`), because two edits sent at once both passed the earlier check.
