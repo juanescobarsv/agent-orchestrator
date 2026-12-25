@@ -54,3 +54,4 @@ timestamp	phase	decision	why	evidence	result
 2026-12-02T20:00:00Z	public-demo	PR1 central guard in proxy.ts plus read-only pool	deny by default so a new route cannot forget it	docs/decisions.md ADR-225	in progress
 2026-12-02	public-demo	PR2 replay by exact scenario id, banner, controls hidden	model-backed start becomes a redirect to a seeded recorded run; unknown input gets a friendly 404	apps/web/src/app/api/replay/route.ts	in progress
 2026-12-02	public-demo	PR3 body cap, per-IP counter on own role, scrubbed errors, demo e2e	counter needs writes so it cannot use the read-only pool	docs/decisions.md ADR-226	in progress
+2026-12-24T20:45:00Z	fix	runWorker retries failed polls with backoff and createDb handles lost connections; closes the claim() gap of 2026-12-01	test ends every backend during a run, 8 of 8 suite runs pass	packages/engine/src/worker.ts, db/client.ts, ADR-234	fixed

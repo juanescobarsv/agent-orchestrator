@@ -438,3 +438,16 @@ Client keys are now an HMAC instead of a plain SHA-256 (keyed by `RATE_LIMIT_DAT
 ## ADR-232 Response headers, and links in model text
 
 Every response now carries `frame-ancestors 'none'` with `X-Frame-Options: DENY`, `nosniff`, a referrer policy and limits on `base-uri`, `form-action` and `object-src`. There is no `script-src`: Next.js and the theme script are inline and would need a nonce. A link in model text is shown as its text and host, not as a link, because the synthetic corpus has no web addresses. GitHub Actions are pinned to commits and CI has a read-only token.
+
+## ADR-233 The worker stores the hash the audit recomputes
+
+ADR-009 and ADR-173 say one function writes and checks `input_hash`. The worker did not use it: it stored a hash of the whole task input, with the attempt number and token budget and without the prompt version, so `auditInputHashes` failed for every task of every real run. The tests missed it because their harness wrote the hash itself. `runWorker` now requires `promptVersionOf` and stores `taskInputHash`; tests run the audit after the engine worker (with a retry, an edit and a resume), the worker process and the recorded scenarios. No replay, score or timing depends on this hash and no page shows it.
+Runs made before 2026-12-24 keep their old hashes, including the three seeded demo runs, so the audit reports them as mismatches. They were not rewritten: they are recorded data.
+
+## ADR-234 The worker survives a lost database connection
+
+A failed claim query ended the worker, and so did a connection dropped by Postgres, because nothing listened to the `error` event of `pg`. `createDb` now handles that event, and the poll loop logs the error and waits, doubling the poll interval up to 30 s. After 8 failures in a row, about a minute with the default interval, it lets running attempts finish and rejects, so a permanent fault such as a wrong password still ends the process. Compose restarts the worker (`restart: unless-stopped`). A test ends every connection of the database during a run and expects the run to complete. This covers the case ADR-187 left out.
+
+## ADR-235 An edit names the version it started from
+
+Two editors who opened the same version could both save: the second save restored the first editor's claim to the agent's text and, because it differed from the current version, marked it `owner`. Owner claims skip the critic's verdict filter, so agent text gained the owner's authority. `editCheckpoint` now requires `baseVersion` and rejects with `conflict` when it is not current. The editor keeps the version together with its text, so a refresh of the page data cannot pair old text with a newer version. Rejected: merging claim by claim, which needs a rule for claims both editors changed.
