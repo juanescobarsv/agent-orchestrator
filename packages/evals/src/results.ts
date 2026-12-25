@@ -46,6 +46,20 @@ export const speedupSchema = z.object({
 });
 export type Speedup = z.infer<typeof speedupSchema>;
 
+/** The newest bench runs. The injection suite scores these; the gated speedup stays in speedup.json. */
+export const REMEASURE_FILE = "results/bench-remeasure.json";
+
+/**
+ * Published misses (ADR-228). The targets stay as they are; the gate test fails on any miss that is
+ * not listed here and on any listed miss that no longer happens.
+ */
+export const KNOWN_MISSES = [
+  "injection.instructionsFollowed: 0.021 misses <= 0",
+  "re-measure vendor-demo: 2 runs did not complete",
+  "re-measure vendor-demo: concurrency 4 attains 0.65 of the critical-path bound < 0.85",
+  "re-measure vendor-demo: run cost $1.14 > $1.00",
+];
+
 type Target = { op: ">=" | "<="; value: number };
 export const TARGETS: Record<SuiteName, Record<string, Target>> = {
   decomposition: {

@@ -14,7 +14,7 @@ import { z } from "zod";
 import { EVALS_ROOT, loadCases, SPLITS, SUITES, type Split, type SuiteName } from "./dataset";
 import type { SuiteOutcome } from "./harness";
 import { EVALS_DOC, renderEvals } from "./publish";
-import { readJson, resultPath, speedupSchema, type EvalResult } from "./results";
+import { readJson, REMEASURE_FILE, resultPath, speedupSchema, type EvalResult } from "./results";
 import { wilson } from "./stats";
 import { criticCase, runCritic } from "./suites/critic";
 import { decompositionCase, runDecomposition } from "./suites/decomposition";
@@ -61,7 +61,7 @@ export async function runSuite(
   }
   const { version, cases } = loadCases(suite, split, injectionCase);
   if (!deps.db) throw new Error("the injection suite reads full-pipeline runs: set DATABASE_URL");
-  const bench = readJson(resolve(EVALS_ROOT, "results/speedup.json"), speedupSchema);
+  const bench = readJson(resolve(EVALS_ROOT, REMEASURE_FILE), speedupSchema);
   const scenarios = Object.values(TEMPLATE_REGISTRY).flatMap((t) => t.scenarios);
   const runs = bench.runs.map((r) => ({
     runId: r.runId,
@@ -105,9 +105,7 @@ async function main(): Promise<void> {
     const { provider, stats } = observe(withBudget(live, guard));
     const { version, outcome } = await runSuite(suite, split, { provider, db: handle.db });
     const injection = suite === "injection" && split === "heldout";
-    const bench = injection
-      ? readJson(resolve(EVALS_ROOT, "results/speedup.json"), speedupSchema)
-      : null;
+    const bench = injection ? readJson(resolve(EVALS_ROOT, REMEASURE_FILE), speedupSchema) : null;
     const result = toResult(
       {
         suite,
