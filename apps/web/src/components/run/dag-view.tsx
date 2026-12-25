@@ -3,6 +3,9 @@ import Link from "next/link";
 import { TaskStatusPill } from "@/components/ui/status-pill";
 import { layoutDag, NODE_H, NODE_W } from "./dag-layout";
 
+/** The graph shrinks to fit down to this width, then scrolls. */
+const MIN_READABLE_W = 1000;
+
 export function DagView({ snapshot }: { snapshot: RunSnapshot }) {
   const { run, tasks, edges } = snapshot;
   const layout = layoutDag(
@@ -20,6 +23,8 @@ export function DagView({ snapshot }: { snapshot: RunSnapshot }) {
         width={layout.width}
         height={layout.height}
         viewBox={`0 0 ${layout.width} ${layout.height}`}
+        className="h-auto max-w-full"
+        style={{ minWidth: Math.min(MIN_READABLE_W, layout.width) }}
       >
         {layout.edges.map((e) => {
           const mid = (e.x1 + e.x2) / 2;

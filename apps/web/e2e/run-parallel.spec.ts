@@ -84,14 +84,14 @@ test("a market-demo run plans, fans out in parallel, completes and cites its sou
   await page.goto(`/runs/${runId}/report`);
   const named = report.sections.map((s) => s.heading);
   for (const [i, section] of report.sections.entries()) {
-    const region = page.getByRole("region", { name: named[i] as string }).first();
+    const region = page.getByRole("region", { name: named[i] as string, exact: true }).first();
     await expect(region.getByRole("button")).toHaveCount(section.citations.length);
   }
 
   const first = report.sections[0]?.citations[0] as Citation;
   const heading = report.sections[0]?.heading as string;
   await page
-    .getByRole("region", { name: heading })
+    .getByRole("region", { name: heading, exact: true })
     .first()
     .getByRole("button", { name: `${first.documentId}/${first.passageId}` })
     .first()
