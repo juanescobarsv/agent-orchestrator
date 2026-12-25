@@ -513,7 +513,12 @@ describe("full pipeline on the market template", () => {
       };
       const out = await exec(input(task.role, task.key, spec, deps), signal());
       handoffSchemaFor(task.role).parse(out.payload);
-      outputs.set(task.key, { key: task.key, role: task.role, payload: out.payload });
+      outputs.set(task.key, {
+        key: task.key,
+        role: task.role,
+        payload: out.payload,
+        ...(task.role === "critic" ? { reviews: task.dependsOn[0] } : {}),
+      });
       last = out.payload;
     }
     expect(outputs.size).toBe(15);

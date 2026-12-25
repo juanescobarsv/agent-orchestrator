@@ -125,6 +125,10 @@ export interface UpstreamClaim {
 
 const invalid = (message: string) => new ExecutorError("invalid_output", null, message);
 
+/**
+ * Pairs each claim with its own critic's verdict. Claim ids repeat across researchers, so the link
+ * is the critic's `reviews` key (ADR-229). A finding whose critic is not a dependency gets none.
+ */
 export function upstreamClaims(deps: TaskInput["deps"]): UpstreamClaim[] {
   const findings = deps
     .filter((d) => d.role === "researcher")
@@ -141,16 +145,18 @@ export function upstreamClaims(deps: TaskInput["deps"]): UpstreamClaim[] {
       const parsed = criticVerdictSchema.safeParse(d.payload);
       if (!parsed.success) throw invalid(`${d.key} has no valid verdicts`);
       return {
-        used: false,
+        reviews: d.reviews,
         verdicts: new Map(parsed.data.verdicts.map((v) => [v.claimId, v.verdict])),
       };
     });
   return findings.flatMap((f) => {
     const ids = f.claims.map((c) => c.id);
     const critic = verdictSets.find(
-      (v) => !v.used && v.verdicts.size === ids.length && ids.every((id) => v.verdicts.has(id)),
+      (v) =>
+        v.reviews === f.key &&
+        v.verdicts.size === ids.length &&
+        ids.every((id) => v.verdicts.has(id)),
     );
-    if (critic) critic.used = true;
     return f.claims.map((claim) => ({
       taskKey: f.key,
       claim,
