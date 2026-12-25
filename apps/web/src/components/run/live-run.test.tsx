@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/_actions/runs", () => ({ pauseRunAction: vi.fn(), resumeRunAction: vi.fn() }));
 
+import { pauseRunAction } from "@/app/_actions/runs";
 import { LiveRun } from "./live-run";
 import { MAX_DRAIN_FAILURES } from "./use-live-run";
 import { RunControls } from "./run-controls";
@@ -132,6 +133,35 @@ describe("LiveRun", () => {
     const polls = fetcher.mock.calls.length;
     await act(() => new Promise((r) => setTimeout(r, 80)));
     expect(fetcher).toHaveBeenCalledTimes(polls);
+  });
+
+  it("keeps the final status when a Pause response arrives after the run ended", async () => {
+    let answerPause: (result: { status: "pausing" }) => void = () => {};
+    vi.mocked(pauseRunAction).mockReturnValueOnce(new Promise((r) => (answerPause = r)));
+    let ended = false;
+    const last: LiveBatch = { events: [ev(2)], snapshot: snap("completed", 1200) };
+    const fetcher = vi.fn(async () => (ended ? last : { events: [], snapshot: null }));
+    render(
+      <LiveRun
+        runId={RUN_ID}
+        snapshot={snap("running")}
+        events={[ev(1)]}
+        intervalMs={10}
+        fetcher={fetcher}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    await waitFor(() => expect(pauseRunAction).toHaveBeenCalledWith(RUN_ID));
+    ended = true;
+    await waitFor(() =>
+      expect(screen.getByTestId("usage-ticker")).toHaveTextContent("1,200 / 10,000"),
+    );
+    const polls = fetcher.mock.calls.length;
+    await act(async () => answerPause({ status: "pausing" }));
+    await act(() => new Promise((r) => setTimeout(r, 80)));
+    expect(fetcher).toHaveBeenCalledTimes(polls);
+    // Resume is enabled only for a pausing or paused run.
+    expect(screen.getByRole("button", { name: "Resume" })).toBeDisabled();
   });
 
   it("retries a failed drain with backoff and gives up after the bound", async () => {
