@@ -167,6 +167,25 @@ describe.skipIf(!hasDb)("worker", () => {
     expect(planEvents.map((e) => e.payload)).toEqual([{ source: "model", tasks: 15 }]);
   });
 
+  it("tells a task which researcher each upstream critic reviewed", async () => {
+    const { runId } = await newRun();
+    const seen = new Map<string, Record<string, string | undefined>>();
+    const inner = createStubExecutor({ plan: marketShapedPlan("model") });
+    await work(
+      (input, signal) => {
+        seen.set(
+          input.task.key,
+          Object.fromEntries(
+            input.deps.filter((d) => d.role === "critic").map((d) => [d.key, d.reviews]),
+          ),
+        );
+        return inner(input, signal);
+      },
+      { untilRunTerminal: [runId] },
+    );
+    expect(seen.get("analysis-3")).toEqual({ "critic-1": "research-1", "critic-5": "research-5" });
+  });
+
   it("ends the attempt invalid_output for an invalid plan and inserts no tasks", async () => {
     const { runId } = await newRun();
     const bad: Plan = { source: "model", tasks: marketShapedPlan("model").tasks.slice(0, 7) };
