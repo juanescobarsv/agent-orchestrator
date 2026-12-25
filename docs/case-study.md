@@ -11,7 +11,7 @@ A multi-agent run is a graph of slow, fallible model calls. A crash, a duplicate
 - **Plan fixed once validated.** Planning is a task. A lead plan that fails twice falls back to the reference plan (ADR-008, ADR-167).
 - **Checkpoints with input hashes.** Edits invalidate only dependents. Pause is a status flip under the run mutex (ADR-009, ADR-171).
 - **Cursor polling at 400 ms.** SSE and LISTEN/NOTIFY were rejected (ADR-012).
-- **No worker on Vercel.** A bounded route handler runs the same worker loop in replay mode for at most 25 s per call (ADR-013).
+- **No worker on Vercel.** A bounded route handler can run the same worker loop in replay mode for at most 25 s per call (ADR-013). The public demo is read-only and refuses that route, so nothing executes there (ADR-225).
 - **Replay provider.** Recorded runs replay with 0 live calls, so the demo and CI need no API key (ADR-015, ADR-016).
 
 Full list: [decisions.md](decisions.md). Shape: [architecture.md](architecture.md).

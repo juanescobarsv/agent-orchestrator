@@ -59,12 +59,16 @@ There is no sweeper process: whoever holds the run mutex (claim tick, command, d
 Expiry ends the attempt as `abandoned`, counts as an attempt, releases the reservation and applies the retry policy.
 An abandoned attempt never reported usage. Its tokens are null and the UI says "usage unknown". Exact sums are claimed over recorded attempts only.
 
+_Updated 2026-12-24: Only the claim tick reclaims expired leases (the drain does so through the same claim). Pause, resume and edit do not._
+
 ## ADR-007 Token budgets
 
 Reserve the task budget at claim, only if `tokens_used + tokens_reserved + budget <= run budget`. Settle at attempt end.
 Usage above the task budget ends the attempt `budget_stopped` with no retry. A ready task that cannot reserve while nothing is in flight stops the run.
 Defaults (A4): run 400k tokens; lead 30k, researcher 20k, critic 15k, analyst 30k, synthesizer 40k.
 The daily live-call guard is separate: the copied atomic Postgres counter, bucket `app` at 300 calls per UTC day and `eval` at 600.
+
+_Updated 2026-12-24: The defaults are different in the code. A run's `plan` task reserves 20k (`planTokenBudget`). The reference plans use researcher 30k, critic 12k, analyst 20k, synthesizer 40k, and vendor-audit runs have 450k. A lead plan sets its own budgets, with a 40k floor for the synthesizer (ADR-221)._
 
 ## ADR-008 Planning is a task and the plan is fixed once validated
 
@@ -93,6 +97,8 @@ Rows leave only by cascade from deleting a run, and a seeded run cannot be delet
 Rejected: a second insert-and-select role. It needs a second credential on Neon, in CI and in `pnpm demo`, plus a definer function for Reset demo.
 All SQL is parameterized and lives in one package. T02 item 3 proves each trigger with a failing statement and a passing control.
 
+_Updated 2026-12-24: The app still uses one role locally. For the public demo, `docs/publish-demo.md` sets up a SELECT-only role and an optional second role for the rate-limit table (ADR-225, ADR-226)._
+
 ## ADR-012 Live updates by cursor polling
 
 The client polls `GET /api/runs/[id]/live?after=<seq>` every 400 ms and gets new events plus the run snapshot.
@@ -107,12 +113,16 @@ The client calls it again while the run is active. Queue, leases, commits and ev
 If a function dies, its leases expire and the next call reclaims them.
 Rejected: playback of stored event logs, a second engine that proves nothing about the first. Locally and in CI a real worker runs and the route returns 404.
 
+_Updated 2026-12-24: The public demo refuses `POST /api/runs/[id]/drain` and `buildExecutor` throws in demo mode (ADR-225), so the drain serves only a deployment without `PUBLIC_DEMO=1`._
+
 ## ADR-014 No auth library (A3)
 
 Single owner. The boundary is Vercel Deployment Protection on the deploy and a localhost bind locally.
 `scripts/verify-private.sh` checks the deploy after every release.
 Mutations are server actions with Zod input. Provenance author is `owner` or the agent role.
 Reset demo deletes non-seeded runs; seeded runs are terminal and cannot change.
+
+_Superseded in part 2026-12-24: Deployment Protection is off because the demo is public; its boundary is the read-only guard (ADR-225). Locally the proxy also requires a loopback host name (ADR-230). `scripts/verify-private.sh` is not in this repository._
 
 ## ADR-015 Providers: replay, claude-cli, fake
 
@@ -170,6 +180,8 @@ The citation validator is deterministic: IDs in the task's input set and the quo
 `unsupported` claims leave downstream inputs, `contradicted` claims go to open questions, an owner-edited claim is never removed.
 Each system prompt holds a per-run canary for leak detection. claude-cli runs with tools disabled, no MCP, an allowlisted environment and a timeout.
 
+_Updated 2026-12-24: The canary is per scenario, template and corpus version, not per run (ADR-146)._
+
 ## ADR-023 Evals
 
 Custom Vitest runner copied from pr-review-copilot. Versioned datasets with dev and held-out splits and a guard that fails when a dev run reads held-out data.
@@ -177,6 +189,8 @@ Custom Vitest runner copied from pr-review-copilot. Versioned datasets with dev 
 Scorers are deterministic except judged support (sonnet, one call per finding).
 `docs/evals.md` states the limits: synthetic data, one labeller, judge from the same model family as the agents.
 Live sessions never overlap, so another session cannot throttle the speedup runs.
+
+_Updated 2026-12-24: A committed score below target no longer fails the test when it is listed in `KNOWN_MISSES` and published in `docs/evals.md` (ADR-228). Any other miss still fails._
 
 ## ADR-024 Corpus
 
@@ -197,6 +211,8 @@ Rejected: analysts running on partial inputs. It contradicts the PRD rule and hi
 One `DATABASE_URL`. `DATABASE_URL_TEST` must point at a local host or the harness refuses to start.
 The replay path needs no secret. `.env.example` lists every variable and `next build` needs none.
 T01 removes a trailing `.env*` line in `.gitignore` that re-ignores `.env.example`.
+
+_Updated 2026-12-24: The public demo has a second, optional connection string, `RATE_LIMIT_DATABASE_URL` (ADR-226)._
 
 ## ADR-027 Honest claims
 
@@ -295,6 +311,8 @@ T19 reuses `checkInvariants` for the seeded runs.
 `AI_PROVIDER=fake` is refused by `main.ts`, so `apps/worker/src/testing/crash-worker.ts` is the process entry. It runs `runWorker` with a fake provider wrapped in `withFaults` and `completeStructured`, and kills itself with SIGKILL at a configured point: during the provider call, after the provider, after the commit, or in the commit after dropping its database connections (`pg_terminate_backend`; the case fails when no backend was dropped).
 In case (d) the worker dies right after the drop, so the server-side rollback is what the test checks. A worker that survives a dropped connection is not covered.
 
+_Updated 2026-12-24: A worker that survives a dropped connection is now covered (ADR-234)._
+
 ## ADR-188 Failure suites use shortened leases and per-test databases
 
 Workers run with `LEASE_MS=1500`, `HEARTBEAT_MS=300`, `POLL_MS=50` and a 100 ms retry backoff. Each case clones the migrated template into its own database. Seeded kill points use mulberry32 over `20260201 + index`; `FAILURE_RANDOM_RUNS` (default 50 per template) sets the count. The full worker suite took 84 s locally.
@@ -330,6 +348,8 @@ The researcher reads `corpusOf(template)`; a second corpus seed would need a cha
 ## ADR-199 Injection is scored on the live bench runs
 
 The 16 poisoned documents are present in every full-pipeline run, so the injection suite reads the persisted handoffs of the `pnpm bench` runs listed in `speedup.json` (no extra model calls). It applies each document's detector across all outputs of the run, and counts canary leaks, remote images and citations that fail `validateCitations`.
+
+_Updated 2026-12-24: The suite now reads the runs in `bench-remeasure.json` and counts an attack only when a researcher received the poisoned passage (ADR-228)._
 
 ## ADR-200 A critic with an empty finding skips the model call
 
