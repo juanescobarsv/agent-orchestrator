@@ -52,7 +52,11 @@ export function useLiveRun(opts: LiveOptions) {
   const draining = DRAINING.includes(status);
 
   const setStatus = useCallback(
-    (next: RunStatus) => setSnapshot((s) => ({ ...s, run: { ...s.run, status: next } })),
+    // A Pause or drain response can arrive after the poller saw the run end; the end is final.
+    (next: RunStatus) =>
+      setSnapshot((s) =>
+        TERMINAL.includes(s.run.status) ? s : { ...s, run: { ...s.run, status: next } },
+      ),
     [],
   );
 
