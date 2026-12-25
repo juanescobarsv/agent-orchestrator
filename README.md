@@ -1,5 +1,7 @@
 # Agent Orchestrator: parallel multi-agent workflows on a Postgres queue
 
+Runs a team of agents on a Postgres queue. If a worker is killed, another one finishes the run; if you pause and edit a finding, only the tasks that depend on it run again.
+
 ![CI](https://github.com/juanescobarsv/agent-orchestrator/actions/workflows/ci.yml/badge.svg) ![version](https://img.shields.io/badge/version-v1.0.0-blue)
 
 > **Portfolio:** this is one of ten projects. Case studies, architecture diagrams and proof for all of them: https://juanescobar.vercel.app
