@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Db } from "../db/client";
 import { checkpoints, runs, tasks } from "../db/schema";
 import { appendEventTx } from "../events";
 import { createRun } from "../runs";
@@ -57,6 +58,52 @@ describe.skipIf(!hasDb)("getLiveRun", () => {
     expect(live?.events).toHaveLength(LIVE_EVENT_LIMIT);
     expect(live?.events.at(-1)?.seq).toBe(LIVE_EVENT_LIMIT);
   }, 60_000);
+
+  it("never returns a snapshot newer than its events", async () => {
+    const { runId } = await newRun();
+    // Ends the run between the first query (the events) and the ones after it (the snapshot).
+    const endAfterFirstRead = <T extends Pick<Db, "select">>(target: T): T => {
+      let reads = 0;
+      return new Proxy(target, {
+        get(db, prop) {
+          const value: unknown = Reflect.get(db, prop);
+          if (prop === "transaction") {
+            return (fn: (tx: unknown) => unknown, cfg: unknown) =>
+              (value as (f: unknown, c: unknown) => unknown).call(
+                db,
+                (tx: T) => fn(endAfterFirstRead(tx)),
+                cfg,
+              );
+          }
+          if (prop !== "select") return typeof value === "function" ? value.bind(db) : value;
+          return (...args: unknown[]) => {
+            const query = (value as (...a: unknown[]) => { from: (x: unknown) => unknown }).apply(
+              db,
+              args,
+            );
+            if (++reads !== 2) return query;
+            const from = query.from.bind(query);
+            query.from = (table) => ({
+              where: async (condition: unknown) => {
+                await t.db.transaction(async (tx) => {
+                  await tx.update(runs).set({ status: "completed" }).where(eq(runs.id, runId));
+                  await appendEventTx(tx, { runId, type: "run.completed" });
+                });
+                return (from(table) as { where: (c: unknown) => unknown }).where(condition);
+              },
+            });
+            return query;
+          };
+        },
+      });
+    };
+    const live = await getLiveRun(endAfterFirstRead(t.db), runId, 0);
+    expect(live?.events.map((e) => e.type)).toEqual(["run.created"]);
+    expect(live?.snapshot?.run.status).toBe("planning");
+    const next = await getLiveRun(t.db, runId, 1);
+    expect(next?.events.map((e) => e.type)).toEqual(["run.completed"]);
+    expect(next?.snapshot?.run.status).toBe("completed");
+  });
 
   it("never returns another run's events or task keys", async () => {
     const a = await newRun();

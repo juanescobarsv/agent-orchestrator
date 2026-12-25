@@ -111,6 +111,18 @@ describe("completeStructured", () => {
     expect(fake.requests[1]?.messages.at(-1)?.content).toContain("n");
   });
 
+  it("gives up on a reply of unclosed braces instead of blocking the event loop", async () => {
+    const fake = createFakeProvider(["{".repeat(200_000), "{".repeat(200_000)]);
+    await expect(completeStructured(fake, req(), schema)).rejects.toMatchObject({
+      code: "invalid_output",
+    });
+  }, 5000);
+
+  it("still finds the object after unclosed and invalid braces", async () => {
+    const fake = createFakeProvider([`${"{ ".repeat(200)}{not json} {"n":2}`]);
+    expect((await completeStructured(fake, req(), schema)).data).toEqual({ n: 2 });
+  });
+
   it("throws invalid_output after one repair", async () => {
     const fake = createFakeProvider(["nope", "still nope"]);
     await expect(completeStructured(fake, req(), schema)).rejects.toMatchObject({

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { events, runs, tasks } from "./db/schema";
 import { appendEvent } from "./events";
@@ -36,6 +36,33 @@ describe.skipIf(!hasDb)("resetDemo", () => {
     expect(await t.db.select().from(tasks).where(eq(tasks.runId, seeded.id))).toHaveLength(1);
     expect(await t.db.select().from(events).where(eq(events.runId, seeded.id))).toHaveLength(1);
     expect(await t.db.select().from(events).where(eq(events.runId, live.id))).toHaveLength(0);
+  });
+
+  it("locks runs in id order, so two resets cannot deadlock", async () => {
+    const low = "00000000-0000-4000-8000-000000000001";
+    const high = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+    // The higher id is first on disk, which is the order an unsorted scan locks in.
+    await insertRun(t.db, { id: high, status: "completed" });
+    await insertRun(t.db, { id: low, status: "completed" });
+    let reset: ReturnType<typeof resetDemo> | undefined;
+    await t.db.transaction(async (tx) => {
+      await tx.execute(sql`select 1 from runs where id = ${low} for update`);
+      reset = resetDemo(t.db);
+      await expect
+        .poll(async () => {
+          const { rows } = await t.db.execute(
+            sql`select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`,
+          );
+          return rows.length;
+        })
+        .toBe(1);
+      // Waiting for the low id, the reset must not hold the high one yet.
+      const free = await t.db.execute(
+        sql`select id from runs where id = ${high} for update skip locked`,
+      );
+      expect(free.rows).toHaveLength(1);
+    });
+    expect(await reset).toEqual({ deleted: 2 });
   });
 
   it("is a no-op when only seeded runs remain", async () => {

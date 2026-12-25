@@ -125,6 +125,16 @@ describe("editCheckpointAction", () => {
       expect(call.payload.claims[0]?.text).toBe("Preliminary estimate: One");
     });
 
+    it("asks the engine to enforce one edit per run and reports a lost race", async () => {
+      state.editCheckpoint.mockRejectedValueOnce(new state.RunRejection("edit_limit", "1 used"));
+      expect(await send({ curatedId: "qualify-first-claim" })).toMatchObject({
+        ok: false,
+        code: "edit_limit",
+        message: expect.stringContaining("already used its one curated edit"),
+      });
+      expect(state.editCheckpoint.mock.calls[0]?.[1]).toMatchObject({ maxHumanEdits: 1 });
+    });
+
     it("refuses an unknown curated edit and a second curated edit in the run", async () => {
       expect(await send({ curatedId: "nope" })).toMatchObject({ code: "unknown_curated_edit" });
       state.ctx = ctx({ editsInRun: 1 }, { provider: "replay" });

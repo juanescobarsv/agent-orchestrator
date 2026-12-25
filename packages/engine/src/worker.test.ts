@@ -423,6 +423,53 @@ describe.skipIf(!hasDb)("worker", () => {
     expect(row?.status).toBe("ready");
   });
 
+  it("keeps a non-retryable failure when its first commit hits a database error", async () => {
+    const run = await insertRun(t.db);
+    const task = await insertTask(t.db, run.id, { key: "r1", maxAttempts: 3 });
+    const stop = new AbortController();
+    let armed = false;
+    let failed = 0;
+    const pool = new Proxy(t.pool, {
+      get(target, prop) {
+        const value: unknown = Reflect.get(target, prop);
+        if (typeof value !== "function") return value;
+        if (prop !== "connect") return value.bind(target);
+        return (...args: unknown[]) => {
+          if (!armed) return value.apply(target, args);
+          armed = false;
+          failed++;
+          return Promise.reject(Object.assign(new Error("shutting down"), { code: "57P01" }));
+        };
+      },
+    });
+    const usage = { inputTokens: 900, outputTokens: 300, cachedTokens: 0, costUsd: 1, model: "m" };
+    let outcome: string | undefined;
+    await work(
+      async () => {
+        armed = true;
+        throw new ExecutorError("budget_exceeded", usage);
+      },
+      {
+        pool,
+        concurrency: 1,
+        signal: stop.signal,
+        hooks: {
+          afterCommit: (_c, o) => {
+            outcome = o;
+            stop.abort();
+          },
+        },
+      },
+    );
+    expect(failed).toBe(1);
+    expect(outcome).toBe("budget_stopped");
+    const [row] = await t.db.select().from(tasks).where(eq(tasks.id, task.id));
+    expect(row?.status).toBe("budget_stopped");
+    expect(await attemptRows(run.id)).toMatchObject([
+      { status: "budget_stopped", inputTokens: 900, outputTokens: 300 },
+    ]);
+  });
+
   it("calls every hook around a successful attempt", async () => {
     const run = await insertRun(t.db);
     await insertTask(t.db, run.id, { key: "r1" });

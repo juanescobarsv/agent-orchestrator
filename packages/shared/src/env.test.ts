@@ -4,6 +4,12 @@ import { getEnv, parseEnv } from "./env";
 const base = { NODE_ENV: "development" };
 
 describe("parseEnv", () => {
+  it("rejects a heartbeat that leaves no room for a missed one before the lease ends", () => {
+    expect(() => parseEnv({ LEASE_MS: "1000", HEARTBEAT_MS: "1000" })).toThrow(/HEARTBEAT_MS/);
+    expect(() => parseEnv({ LEASE_MS: "1000", HEARTBEAT_MS: "501" })).toThrow(/HEARTBEAT_MS/);
+    expect(parseEnv({ LEASE_MS: "1000", HEARTBEAT_MS: "500" }).HEARTBEAT_MS).toBe(500);
+  });
+
   it("applies the architecture defaults", () => {
     const env = parseEnv(base);
     expect(env).toMatchObject({

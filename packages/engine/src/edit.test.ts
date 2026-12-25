@@ -1,17 +1,20 @@
 import { transitiveDependents, type Finding, type Role } from "@orchestrator/shared";
 import { asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { commitFailure } from "./commit";
 import { editCheckpoint } from "./edit";
 import { checkpoints, events, runs, tasks } from "./db/schema";
 import { auditInputHashes } from "./input-hash";
 import { RunRejection } from "./errors";
 import { pauseRun, resumeRun } from "./pause";
+import { claim } from "./queue";
 import referenceDags from "./testing/reference-dags.json";
 import {
   drain,
   materializeDag,
   payloadFor,
   PROMPT_VERSION,
+  scenarioConfig,
   taskRows,
   type DagSpec,
 } from "./testing/dag-scenario";
@@ -319,6 +322,77 @@ describe.skipIf(!hasDb)("editCheckpoint", () => {
     );
     const eventsA = await t.db.select().from(events).where(eq(events.runId, a.run.id));
     expect(eventsA.map((e) => e.type)).not.toContain("finding.edited");
+  });
+
+  /** `an` used every attempt it had, then its researcher is edited and the run resumed. */
+  async function rerunAfterLastAttempt() {
+    const { run, idOf } = await pausedWithGate(diamond);
+    const id = idOf("an");
+    await t.db.update(tasks).set({ attemptNo: 3, maxAttempts: 3 }).where(eq(tasks.id, id));
+    await edit(run.id, "r1", editedPayload("researcher", "r1"));
+    await resumeRun(t.db, run.id);
+    const [rerun] = await claim(t.db, "w1", 1, scenarioConfig);
+    expect(rerun).toMatchObject({ key: "an", attemptNo: 4 });
+    const lease = { taskId: id, runId: run.id, workerId: "w1", attemptNo: 4 };
+    const status = async () =>
+      (await taskRows(t.db, run.id)).find((r) => r.key === "an")?.status ?? null;
+    return { run, id, lease, status };
+  }
+
+  it("gives an invalidated task a fresh allowance: a failed rerun is retried", async () => {
+    const { lease, status } = await rerunAfterLastAttempt();
+    expect(await commitFailure(t.db, lease, { errorCode: "timeout" }, scenarioConfig)).toBe(
+      "retry",
+    );
+    expect(await status()).toBe("ready");
+  });
+
+  it("gives an invalidated task a fresh allowance: a killed rerun is retried", async () => {
+    const { run, id, status } = await rerunAfterLastAttempt();
+    await t.db
+      .update(tasks)
+      .set({ leaseExpiresAt: sql`now() - interval '1 second'` })
+      .where(eq(tasks.id, id));
+    await claim(t.db, "w2", 1, scenarioConfig);
+    expect(await status()).toBe("ready");
+    const log = await t.db.select().from(events).where(eq(events.runId, run.id));
+    expect(log.find((e) => e.type === "lease.expired")?.payload).toMatchObject({
+      outcome: "retry",
+    });
+  });
+
+  it("still fails an invalidated task once its fresh allowance is used", async () => {
+    const { run, id, status } = await rerunAfterLastAttempt();
+    const { maxAttempts } = scenarioConfig;
+    const outcomes: string[] = [];
+    for (let attemptNo = 4; attemptNo < 4 + maxAttempts; attemptNo++) {
+      const lease = { taskId: id, runId: run.id, workerId: "w1", attemptNo };
+      outcomes.push(await commitFailure(t.db, lease, { errorCode: "timeout" }, scenarioConfig));
+      await t.db
+        .update(tasks)
+        .set({ runAfter: sql`now()` })
+        .where(eq(tasks.id, id));
+      await claim(t.db, "w1", 1, scenarioConfig);
+    }
+    expect(outcomes).toEqual([...Array(maxAttempts - 1).fill("retry"), "failed"]);
+    expect(await status()).toBe("failed");
+  });
+
+  it("lets only one of two concurrent edits through when the run allows one", async () => {
+    const { run } = await pausedWithGate(diamond);
+    const one = (key: string) =>
+      editCheckpoint(t.db, {
+        runId: run.id,
+        taskKey: key,
+        baseVersion: 1,
+        payload: editedPayload("researcher", key),
+        maxHumanEdits: 1,
+      });
+    const results = await Promise.allSettled([one("r1"), one("r2")]);
+    const refused = results.flatMap((r) => (r.status === "rejected" ? [r.reason] : []));
+    expect(refused.map((e: RunRejection) => e.code)).toEqual(["edit_limit"]);
+    const rows = await t.db.select().from(checkpoints).where(eq(checkpoints.kind, "human_edit"));
+    expect(rows).toHaveLength(1);
   });
 
   it("rejects an unknown run with not_found", async () => {
