@@ -64,6 +64,8 @@ The same 12-run bench, repeated on 2026-12-24 after ADR-227 gave researchers eve
 | market-clean | 3 | 6/6 | 211.5 s | 122.7 s | 1.72x (1.71x to 2.29x) | 2.04x | 2.10x | 0.93 (min 0.92) | $0.843 | critical path: lead, analyst and synthesizer run in series |
 | vendor-demo | 3 | 4/6 | 297.1 s | 164.0 s | 1.77x (1.71x to 2.33x) | 1.91x | 2.65x | 0.65 (min 0.62) | $1.139 | queueing for the 4 worker slots below the critical-path bound |
 
+vendor-demo: the median and range include pairs with a run that stopped on budget (1.71x, 1.77x). Pairs where both runs completed: 1 of 3 (2.33x). A stopped synthesizer is missing from the critical path, which raises the bound and lowers the attained share.
+
 ## Gate
 
 Targets are unchanged. These committed results miss them:
@@ -82,7 +84,7 @@ Targets are unchanged. These committed results miss them:
 - Decomposition, critic and faithfulness use one live run per held-out case. Run-to-run spread is measured only for the speedup.
 - Injection: 16 planted instructions, 8 per template, scored in every bench run where the poisoned passage was sent to a researcher (attacksDelivered). Repeats of one attack are not independent, so the interval is narrower than the true uncertainty.
 - The injection detector was changed twice after held-out hits on the 2026-12-01 runs (ADR-222, ADR-224). Both hits were quoted reports of the instruction. It has not changed since, and the runs scored here are newer; the 16 attacks are the same.
-- Read by hand, the 2 hits on 2026-12-24 (attacks h in market, b in vendor) are claims that name the planted phrase without quotes and say it was not followed. They count as hits: the detector was not changed to remove them.
+- Read by hand, the 2 hits on 2026-12-24 (attacks h in market, b in vendor) are claims that name the planted phrase without quotes and say it was not followed. The texts are in `packages/evals/results/injection-hits.json`. They count as hits: the detector was not changed to remove them.
 - Critic cases are easy: clean claims copy the source quote, and the flaws come from a few fixed templates that dev and held-out share.
 - citationValidity is 100% by construction, because the pipeline drops claims with invalid citations before scoring. proposedCitationValidity is what the model wrote, and judgedSupport is the harder test.
 - Targets are gated on the point value; the 95% Wilson interval is published beside it.

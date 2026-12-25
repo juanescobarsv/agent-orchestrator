@@ -313,13 +313,13 @@ flowchart LR
   V3["citation subset check"] -.-> S
 ```
 
-| Role        | Input                                                                           | Deterministic check after the call                                                                                 |
-| ----------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| lead        | goal, corpus manifest (IDs, titles, tags), plan constraints. No passage text    | `validatePlan`; one repair; then the reference plan with `source: "fallback"`                                      |
-| researcher  | objective, passages of documents whose tags match the scope, each capped        | `validateCitations`: IDs in the input set, quote in the passage. Failing claims move to `dropped`                  |
-| critic      | one finding and its cited passages                                              | exactly one verdict per claim ID                                                                                   |
-| analyst     | findings and verdicts. `unsupported` claims removed unless `provenance = owner` | every row cites existing `(taskKey, claimId)` pairs                                                                |
-| synthesizer | analyses, plus the findings and verdicts of every researcher and critic         | citations are a subset of upstream citations; `contradicted` claims listed under open questions with both passages |
+| Role        | Input                                                                                                               | Deterministic check after the call                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| lead        | goal, corpus manifest (IDs, titles, tags), plan constraints. No passage text                                        | `validatePlan`; one repair; then the reference plan with `source: "fallback"`                                      |
+| researcher  | objective, all passages of documents the objective names, then tag matches up to 40 passages, each capped (ADR-227) | `validateCitations`: IDs in the input set, quote in the passage. Failing claims move to `dropped`                  |
+| critic      | one finding and its cited passages                                                                                  | exactly one verdict per claim ID                                                                                   |
+| analyst     | findings and verdicts. `unsupported` claims removed unless `provenance = owner`                                     | every row cites existing `(taskKey, claimId)` pairs                                                                |
+| synthesizer | analyses, plus the findings and verdicts of every researcher and critic                                             | citations are a subset of upstream citations; `contradicted` claims listed under open questions with both passages |
 
 `Plan.tasks` lists every task of the run. It includes the `plan` task itself (key `plan`, role `lead`) as the only source, so the reference plans count 15 and 16 tasks as in the PRD. Materialization skips the `plan` entry and researchers depend on it.
 
