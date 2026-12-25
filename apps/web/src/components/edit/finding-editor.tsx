@@ -15,6 +15,7 @@ export type EditorProps = {
   runStatus: string;
   provider: string;
   payload: unknown;
+  version: number;
   curated: { id: string; label: string }[];
   editsInRun: number;
 };
@@ -54,6 +55,8 @@ export function FindingEditor(props: EditorProps) {
 function EditForm(props: EditorProps) {
   const replay = props.provider === "replay";
   const [text, setText] = useState(() => JSON.stringify(props.payload, null, 2));
+  // Kept with the text, so a refresh of the page data cannot pair old text with a newer version.
+  const [baseVersion, setBaseVersion] = useState(props.version);
   const [curatedId, setCuratedId] = useState(props.curated[0]?.id ?? "");
   const [result, setResult] = useState<EditState | null>(null);
   const [pending, start] = useTransition();
@@ -75,12 +78,12 @@ function EditForm(props: EditorProps) {
 
   const submit = () =>
     start(async () => {
-      const base = { runId: props.runId, taskKey: props.taskKey };
-      setResult(
-        await editCheckpointAction(
-          replay ? { ...base, curatedId } : { ...base, payloadJson: text },
-        ),
+      const base = { runId: props.runId, taskKey: props.taskKey, baseVersion };
+      const saved = await editCheckpointAction(
+        replay ? { ...base, curatedId } : { ...base, payloadJson: text },
       );
+      if (saved.ok) setBaseVersion(saved.version);
+      setResult(saved);
     });
 
   return (

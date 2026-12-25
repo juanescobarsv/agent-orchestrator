@@ -38,7 +38,7 @@ const ctx = (over: Record<string, unknown> = {}, run: Record<string, unknown> = 
   ...over,
 });
 const send = (extra: Record<string, unknown>) =>
-  editCheckpointAction({ runId: RUN, taskKey: "research-1", ...extra });
+  editCheckpointAction({ runId: RUN, taskKey: "research-1", baseVersion: 1, ...extra });
 
 beforeEach(() => {
   state.ctx = ctx();
@@ -52,12 +52,15 @@ beforeEach(() => {
 
 describe("editCheckpointAction", () => {
   it("rejects a malformed, oversize or author-carrying request before any query", async () => {
+    const valid = { runId: RUN, taskKey: "a", baseVersion: 1, payloadJson: "{}" };
     for (const bad of [
-      { runId: "nope", taskKey: "a", payloadJson: "{}" },
-      { runId: RUN, taskKey: "a" },
-      { runId: RUN, taskKey: "a", payloadJson: "{}", curatedId: "x" },
-      { runId: RUN, taskKey: "a", payloadJson: "x".repeat(100_001) },
-      { runId: RUN, taskKey: "a", payloadJson: "{}", author: "someone" },
+      { ...valid, runId: "nope" },
+      { ...valid, payloadJson: undefined },
+      { ...valid, curatedId: "x" },
+      { ...valid, payloadJson: "x".repeat(100_001) },
+      { ...valid, author: "someone" },
+      { ...valid, baseVersion: undefined },
+      { ...valid, baseVersion: 0 },
     ]) {
       expect(await editCheckpointAction(bad)).toMatchObject({ ok: false, code: "invalid_input" });
     }
@@ -71,11 +74,11 @@ describe("editCheckpointAction", () => {
   });
 
   it("always writes as owner and passes the parsed payload", async () => {
-    const out = await send({ payloadJson: JSON.stringify(finding) });
+    const out = await send({ payloadJson: JSON.stringify(finding), baseVersion: 3 });
     expect(out).toEqual({ ok: true, version: 2, invalidated: ["critic-1"] });
     expect(state.editCheckpoint).toHaveBeenCalledWith(
       {},
-      { runId: RUN, taskKey: "research-1", payload: finding, author: "owner" },
+      { runId: RUN, taskKey: "research-1", baseVersion: 3, payload: finding, author: "owner" },
     );
   });
 
@@ -94,6 +97,10 @@ describe("editCheckpointAction", () => {
     const out = await send({ payloadJson: "{}" });
     expect(out).toMatchObject({ ok: false, code: "invalid_status" });
     expect(out.ok ? "" : out.message).toContain("paused");
+    state.editCheckpoint.mockRejectedValueOnce(new state.RunRejection("conflict", "stale"));
+    const conflict = await send({ payloadJson: "{}" });
+    expect(conflict).toMatchObject({ ok: false, code: "conflict" });
+    expect(conflict.ok ? "" : conflict.message).toContain("reload the page");
     state.editCheckpoint.mockRejectedValueOnce(new Error("db down"));
     await expect(send({ payloadJson: "{}" })).rejects.toThrow("db down");
   });

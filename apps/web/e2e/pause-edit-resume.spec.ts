@@ -41,7 +41,12 @@ test("pause, curated edit and resume re-run exactly the dependents and claim not
   // An edit on a run that is not paused is rejected by the engine and offered by no control.
   await expect(page.getByRole("button", { name: "Pause" })).toBeEnabled();
   await expect(
-    editCheckpoint(stack.handle.db, { runId, taskKey: "research-1", payload: original }),
+    editCheckpoint(stack.handle.db, {
+      runId,
+      taskKey: "research-1",
+      baseVersion: versionBefore,
+      payload: original,
+    }),
   ).rejects.toMatchObject({ code: "invalid_status" });
   await page.goto(`/runs/${runId}/tasks/research-1`);
   await expect(page.getByRole("button", { name: "Edit checkpoint" })).toBeDisabled();
