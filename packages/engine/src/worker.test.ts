@@ -9,9 +9,14 @@ import {
 } from "@orchestrator/shared";
 import { engineConfigFrom } from "./config";
 import { createDailyGuard } from "./daily-budget";
+import { createDb } from "./db/client";
 import { attempts, checkpoints, documents, events, runs, taskDeps, tasks } from "./db/schema";
+import { editCheckpoint } from "./edit";
+import { auditInputHashes } from "./input-hash";
+import { pauseRun, resumeRun } from "./pause";
 import { getRunSnapshot } from "./queries/run-detail";
 import { createRun } from "./runs";
+import { PROMPT_VERSION } from "./testing/dag-scenario";
 import { createTestDatabase, type TestDatabase } from "./testing/db-harness";
 import { insertRun, insertTask } from "./testing/factories";
 import { createStubExecutor } from "./testing/stub-executor";
@@ -110,6 +115,7 @@ describe.skipIf(!hasDb)("worker", () => {
       workerId: "w1",
       concurrency: 4,
       signal: new AbortController().signal,
+      promptVersionOf: PROMPT_VERSION,
       config,
       ...over,
     });
@@ -138,6 +144,115 @@ describe.skipIf(!hasDb)("worker", () => {
       expect((await getRunSnapshot(t.db, runId))?.run.planSource).toBe("fallback");
     },
   );
+
+  it("stores the input hash the audit recomputes, through a retry and an edit", async () => {
+    const { runId } = await newRun();
+    const inner = createStubExecutor({
+      plan: marketShapedPlan("model"),
+      fail: ({ task }) =>
+        task.key === "critic-2" && task.attemptNo === 1 ? new ExecutorError("timeout") : undefined,
+    });
+    const first = new AbortController();
+    await work(inner, {
+      concurrency: 1,
+      signal: first.signal,
+      hooks: { afterCommit: (c) => void (c.key === "analysis-1" && first.abort()) },
+    });
+    expect(await auditInputHashes(t.db, runId, PROMPT_VERSION)).toEqual([]);
+
+    await pauseRun(t.db, runId);
+    await editCheckpoint(t.db, {
+      runId,
+      taskKey: "research-1",
+      baseVersion: 1,
+      payload: {
+        claims: [
+          {
+            id: "c1",
+            text: "edited",
+            citations: [{ documentId: "d1", passageId: "p1", quote: "q" }],
+            provenance: "agent",
+          },
+        ],
+        dropped: [],
+      },
+    });
+    await resumeRun(t.db, runId);
+    await work(inner, { untilRunTerminal: [runId] });
+
+    const rows = await t.db.select().from(tasks).where(eq(tasks.runId, runId));
+    expect(rows.filter((r) => r.status === "succeeded")).toHaveLength(15);
+    const done = await attemptRows(runId);
+    const critic = rows.find((r) => r.key === "critic-2");
+    expect(done.filter((a) => a.taskId === critic?.id)).toHaveLength(2);
+    expect(await auditInputHashes(t.db, runId, PROMPT_VERSION)).toEqual([]);
+    expect(await auditInputHashes(t.db, runId, () => "other-version")).toHaveLength(15);
+  });
+
+  it("finishes the run after Postgres drops every connection", async () => {
+    const { runId } = await newRun();
+    const admin = createDb(process.env.DATABASE_URL_TEST as string, { max: 1 });
+    let dropped = 0;
+    try {
+      await work(createStubExecutor({ plan: marketShapedPlan("model"), delayMs: 50 }), {
+        untilRunTerminal: [runId],
+        config: { ...config, leaseMs: 1_000, maxAttempts: 5 },
+        hooks: {
+          afterCommit: async (c) => {
+            if (c.key !== "critic-1" || dropped > 0) return;
+            const { rowCount } = await admin.pool.query(
+              "select pg_terminate_backend(pid) from pg_stat_activity where datname = $1",
+              [t.name],
+            );
+            dropped = rowCount ?? 0;
+          },
+        },
+      });
+    } finally {
+      await admin.pool.end();
+    }
+    expect(dropped).toBeGreaterThan(0);
+    const [run] = await t.db.select().from(runs).where(eq(runs.id, runId));
+    expect(run?.status).toBe("completed");
+  });
+
+  /** A pool whose first `failures` claims fail the way a restarting Postgres fails them. */
+  function flakyPool(failures: number) {
+    let failed = 0;
+    const pool = new Proxy(t.pool, {
+      get(target, prop) {
+        const value: unknown = Reflect.get(target, prop);
+        if (typeof value !== "function") return value;
+        if (prop !== "connect" && prop !== "query") return value.bind(target);
+        return (...args: unknown[]) => {
+          if (failed >= failures) return value.apply(target, args);
+          failed++;
+          return Promise.reject(Object.assign(new Error("shutting down"), { code: "57P01" }));
+        };
+      },
+    });
+    return { pool, failed: () => failed };
+  }
+
+  it("keeps polling after failed claims", async () => {
+    const { runId } = await newRun();
+    const flaky = flakyPool(3);
+    await work(createStubExecutor({ plan: marketShapedPlan("model") }), {
+      pool: flaky.pool,
+      untilRunTerminal: [runId],
+    });
+    expect(flaky.failed()).toBe(3);
+    const [run] = await t.db.select().from(runs).where(eq(runs.id, runId));
+    expect(run?.status).toBe("completed");
+  });
+
+  it("gives up with the error when claims never succeed", async () => {
+    const flaky = flakyPool(Number.POSITIVE_INFINITY);
+    await expect(
+      work(createStubExecutor({}), { pool: flaky.pool, config: { ...config, pollMs: 1 } }),
+    ).rejects.toThrow();
+    expect(flaky.failed()).toBeGreaterThan(5);
+  });
 
   it("materializes a plan in the commit: researchers ready, the rest blocked, run running", async () => {
     const { runId } = await newRun();

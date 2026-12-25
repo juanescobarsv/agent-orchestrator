@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkpoints, runs, tasks } from "../db/schema";
 import { appendEventTx } from "../events";
 import { createRun } from "../runs";
-import { materializeDag, scenarioConfig } from "../testing/dag-scenario";
+import { materializeDag, PROMPT_VERSION, scenarioConfig } from "../testing/dag-scenario";
 import { createTestDatabase, type TestDatabase } from "../testing/db-harness";
 import { createStubExecutor } from "../testing/stub-executor";
 import { runWorker } from "../worker";
@@ -83,6 +83,7 @@ describe.skipIf(!hasDb)("getLiveRun", () => {
       await runWorker({
         pool: t.pool,
         executor,
+        promptVersionOf: PROMPT_VERSION,
         workerId: `drain-${drains}`,
         concurrency: 2,
         signal: stop.signal,

@@ -17,7 +17,7 @@ import { commitFailure, commitSuccess, LeaseLost, type FailureOutcome, type Leas
 import { loadEngineConfig, type EngineConfig } from "./config";
 import * as schema from "./db/schema";
 import type { Db } from "./db/client";
-import { hashJson } from "./hash";
+import { taskInputHash } from "./input-hash";
 import { PlanInvalid } from "./plan";
 import { claim, heartbeat, type ClaimedTask } from "./queue";
 
@@ -33,6 +33,8 @@ export type WorkerHooks = {
 export type RunWorkerOptions = {
   pool: Pool;
   executor: TaskExecutor;
+  /** The prompt version the executor uses for a role; it is part of every stored input hash. */
+  promptVersionOf: (role: Role) => string;
   workerId: string;
   concurrency: number;
   signal: AbortSignal;
@@ -42,6 +44,10 @@ export type RunWorkerOptions = {
 };
 
 const log = createLogger();
+
+/** With the default poll interval the worker rides out about a minute of failed polls, then gives up. */
+const MAX_POLL_FAILURES = 8;
+const MAX_POLL_BACKOFF_MS = 30_000;
 
 const delay = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
@@ -142,7 +148,7 @@ function failureOf(
 }
 
 export async function runWorker(options: RunWorkerOptions): Promise<void> {
-  const { pool, executor, workerId, concurrency, signal, hooks = {} } = options;
+  const { pool, executor, promptVersionOf, workerId, concurrency, signal, hooks = {} } = options;
   const config = options.config ?? loadEngineConfig();
   const db: Db = drizzle(pool, { schema });
   const inflight = new Set<Promise<void>>();
@@ -171,6 +177,7 @@ export async function runWorker(options: RunWorkerOptions): Promise<void> {
     let outcome: WorkerOutcome;
     try {
       const input = await buildInput(db, c);
+      const inputHash = await taskInputHash(db, c.taskId, promptVersionOf);
       await hooks.beforeProvider?.(c);
       const output = await executor(input, abort.signal);
       await hooks.afterProvider?.(c);
@@ -179,7 +186,7 @@ export async function runWorker(options: RunWorkerOptions): Promise<void> {
       await commitSuccess(
         db,
         lease,
-        { payload: output.payload, usage: output.usage, inputHash: hashJson(input) },
+        { payload: output.payload, usage: output.usage, inputHash },
         { afterCheckpoint: () => hooks.inCommit?.(c) },
         config,
       );
@@ -227,23 +234,38 @@ export async function runWorker(options: RunWorkerOptions): Promise<void> {
     return rows.length === runIds.length && rows.every((r) => r.endedAt !== null);
   }
 
+  let failures = 0;
   while (!signal.aborted) {
-    const free = concurrency - inflight.size;
-    const claimed = free > 0 ? await claim(db, workerId, free, config) : [];
-    for (const c of claimed) {
-      const running: Promise<void> = attempt(c)
-        .catch((error: unknown) =>
-          log.error("attempt_error", { runId: c.runId, taskKey: c.key, code: String(error) }),
-        )
-        .finally(() => inflight.delete(running));
-      inflight.add(running);
+    try {
+      const free = concurrency - inflight.size;
+      const claimed = free > 0 ? await claim(db, workerId, free, config) : [];
+      for (const c of claimed) {
+        const running: Promise<void> = attempt(c)
+          .catch((error: unknown) =>
+            log.error("attempt_error", { runId: c.runId, taskKey: c.key, code: String(error) }),
+          )
+          .finally(() => inflight.delete(running));
+        inflight.add(running);
+      }
+      if (
+        options.untilRunTerminal &&
+        inflight.size === 0 &&
+        (await allTerminal(options.untilRunTerminal))
+      )
+        break;
+      failures = 0;
+    } catch (error) {
+      failures++;
+      // Drizzle puts the whole SQL text in the message and the Postgres error in the cause.
+      log.warn("poll_error", { code: String((error as Error)?.cause ?? error) });
+      if (failures >= MAX_POLL_FAILURES) {
+        // The caller ends the pool next, so let running attempts commit first.
+        await Promise.allSettled([...inflight]);
+        throw error;
+      }
+      await delay(Math.min(config.pollMs * 2 ** failures, MAX_POLL_BACKOFF_MS), signal);
+      continue;
     }
-    if (
-      options.untilRunTerminal &&
-      inflight.size === 0 &&
-      (await allTerminal(options.untilRunTerminal))
-    )
-      break;
     await Promise.race([delay(config.pollMs, signal), ...inflight]);
   }
   await Promise.allSettled([...inflight]);

@@ -8,6 +8,7 @@ export const PROMPT_VERSIONS: Record<Role, string> = {
   analyst: "t14-v1",
   synthesizer: "t14-v1",
 };
+export const promptVersionOf = (role: Role): string => PROMPT_VERSIONS[role];
 
 const digest = (label: string, run: TaskInput["run"]) =>
   createHash("sha256")

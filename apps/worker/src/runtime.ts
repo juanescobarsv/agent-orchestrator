@@ -2,6 +2,7 @@ import {
   createClaudeCliProvider,
   createReplayProvider,
   loadRecordings,
+  promptVersionOf,
   withBudget,
   type LlmProvider,
   type Recordings,
@@ -45,6 +46,7 @@ export async function runProcess(opts: {
   await runWorker({
     pool: handle.pool,
     executor: opts.makeExecutor(buildProvider(env, handle.db)),
+    promptVersionOf,
     workerId,
     concurrency: env.WORKER_CONCURRENCY,
     signal,

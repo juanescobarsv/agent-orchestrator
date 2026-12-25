@@ -8,6 +8,7 @@ import {
   createClaudeCliProvider,
   createExecutor,
   loadRecordings,
+  promptVersionOf,
   recordingFileSchema,
   replayKey,
   RECORDING_FILES,
@@ -88,6 +89,7 @@ async function record(scenarioId: string, editId: string | undefined): Promise<v
       executor: withScenarios(
         createExecutor({ provider, models: { haiku: "haiku", sonnet: "sonnet" } }),
       ),
+      promptVersionOf,
       workerId: "recorder",
       concurrency: env.WORKER_CONCURRENCY,
       signal: stop.signal,

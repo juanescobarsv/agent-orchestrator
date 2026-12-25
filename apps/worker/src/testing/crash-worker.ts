@@ -12,6 +12,7 @@ import {
 import { z } from "zod";
 import { drainOn } from "../runtime";
 
+const PROMPT_VERSION = "prompt-v1";
 const CRASH_POINTS = ["provider", "after_provider", "db_drop", "after_commit"] as const;
 
 const options = z.object({
@@ -78,7 +79,7 @@ const executor: TaskExecutor = async (input, signal) => {
       {
         role: input.task.role,
         model: "fake",
-        promptVersion: "prompt-v1",
+        promptVersion: PROMPT_VERSION,
         system: "",
         messages: [{ role: "user", content: input.task.key }],
         maxOutputTokens: 10,
@@ -122,6 +123,7 @@ drainOn(process, controller);
 await runWorker({
   pool,
   executor,
+  promptVersionOf: () => PROMPT_VERSION,
   workerId: opts.WORKER_ID,
   concurrency: env.WORKER_CONCURRENCY,
   signal: controller.signal,
