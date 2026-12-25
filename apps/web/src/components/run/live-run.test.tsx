@@ -101,6 +101,39 @@ describe("LiveRun", () => {
     expect(drainer).toHaveBeenCalledTimes(3);
   });
 
+  it("shows the last events when the drain answers before the poller has them", async () => {
+    let drained = false;
+    const drainer = vi.fn(async () => {
+      drained = true;
+      return "completed" as RunStatus;
+    });
+    const done = snap("completed", 1200);
+    done.tasks = done.tasks.map((task) => ({ ...task, status: "succeeded" as const }));
+    const last: LiveBatch = {
+      events: [ev(2), { ...ev(3, null), type: "run.completed" }],
+      snapshot: done,
+    };
+    const fetcher = vi.fn(async () => (drained ? last : { events: [], snapshot: null }));
+    render(
+      <LiveRun
+        runId={RUN_ID}
+        snapshot={snap("running")}
+        events={[ev(1)]}
+        drive
+        intervalMs={20}
+        fetcher={fetcher}
+        drainer={drainer}
+      />,
+    );
+    const feed = screen.getByRole("list", { name: "Run events" });
+    await waitFor(() => expect(feed).toHaveTextContent("run.completed"));
+    expect(screen.getByTestId("usage-ticker")).toHaveTextContent("1,200 / 10,000");
+    expect(drainer).toHaveBeenCalledTimes(1);
+    const polls = fetcher.mock.calls.length;
+    await act(() => new Promise((r) => setTimeout(r, 80)));
+    expect(fetcher).toHaveBeenCalledTimes(polls);
+  });
+
   it("retries a failed drain with backoff and gives up after the bound", async () => {
     const outcomes: (RunStatus | Error)[] = [
       new Error("drain 500"),

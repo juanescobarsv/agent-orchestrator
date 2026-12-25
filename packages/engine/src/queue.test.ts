@@ -178,6 +178,44 @@ describe.skipIf(!hasDb)("queue", () => {
     });
   });
 
+  describe("claim across runs when the database fails", () => {
+    /** Fails the transaction with this number, counted from 1. */
+    const failingTx = (nth: number) => {
+      let calls = 0;
+      return new Proxy(t.db, {
+        get(target, prop) {
+          const value: unknown = Reflect.get(target, prop);
+          if (typeof value !== "function") return value;
+          if (prop !== "transaction") return value.bind(target);
+          return (...args: unknown[]) =>
+            ++calls === nth
+              ? Promise.reject(new Error("connection terminated"))
+              : value.apply(target, args);
+        },
+      });
+    };
+    const twoRuns = async () => {
+      for (let i = 0; i < 2; i++) {
+        const run = await insertRun(t.db, { status: "running" });
+        await insertTask(t.db, run.id);
+      }
+    };
+
+    it("returns the tasks it already leased when a later run fails", async () => {
+      await twoRuns();
+      const got = await claim(failingTx(2), "w1", 5, config);
+      const leased = await t.db.select().from(tasks).where(eq(tasks.status, "running"));
+      expect(leased).toHaveLength(1);
+      expect(got.map((c) => c.taskId)).toEqual(leased.map((r) => r.id));
+      expect(await claim(t.db, "w1", 5, config)).toHaveLength(1);
+    });
+
+    it("throws when nothing was leased yet", async () => {
+      await twoRuns();
+      await expect(claim(failingTx(1), "w1", 5, config)).rejects.toThrow("connection terminated");
+    });
+  });
+
   describe("heartbeat", () => {
     it("extends the lease for the owner and attempt number only", async () => {
       const run = await insertRun(t.db, { status: "running" });

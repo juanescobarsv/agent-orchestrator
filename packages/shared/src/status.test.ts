@@ -109,14 +109,14 @@ describe("transition tables", () => {
       paused: ["running"],
       completed: [],
       failed: [],
-      budget_stopped: [],
+      budget_stopped: ["failed"],
     });
     expect(TASK_TRANSITIONS).toEqual({
       blocked: ["ready", "skipped"],
-      ready: ["running", "skipped"],
+      ready: ["running", "skipped", "blocked"],
       running: ["succeeded", "ready", "failed", "budget_stopped"],
       succeeded: ["stale"],
-      stale: ["ready"],
+      stale: ["ready", "skipped"],
       failed: [],
       skipped: [],
       budget_stopped: [],
@@ -129,6 +129,11 @@ describe("pinned transitions", () => {
     expect(canTransition(RUN_TRANSITIONS, "paused", "running")).toBe(true);
     expect(canTransition(RUN_TRANSITIONS, "paused", "completed")).toBe(false);
     expect(canTransition(RUN_TRANSITIONS, "completed", "running")).toBe(false);
+  });
+  it("covers an edit, a skip and a late failure", () => {
+    expect(canTransition(TASK_TRANSITIONS, "ready", "blocked")).toBe(true);
+    expect(canTransition(TASK_TRANSITIONS, "stale", "skipped")).toBe(true);
+    expect(canTransition(RUN_TRANSITIONS, "budget_stopped", "failed")).toBe(true);
   });
   it("lets a succeeded task go stale and not rerun directly", () => {
     expect(canTransition(TASK_TRANSITIONS, "succeeded", "stale")).toBe(true);
