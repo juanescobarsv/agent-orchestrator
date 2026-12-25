@@ -186,12 +186,12 @@ describe.skipIf(!hasDb)("queue", () => {
       const lease = { taskId: c.taskId, workerId: "owner", attemptNo: 1 };
       await t.db
         .update(tasks)
-        .set({ leaseExpiresAt: sql`now() + interval '1 second'` })
+        .set({ leaseExpiresAt: sql`now() + interval '20 seconds'` })
         .where(eq(tasks.id, c.taskId));
       expect(await heartbeat(t.db, { ...lease, workerId: "other" }, config)).toBe(false);
       expect(await heartbeat(t.db, { ...lease, attemptNo: 2 }, config)).toBe(false);
       const stale = await taskRow(t, c.taskId);
-      expect(must(stale.leaseExpiresAt).getTime() - Date.now()).toBeLessThan(5_000);
+      expect(must(stale.leaseExpiresAt).getTime() - Date.now()).toBeLessThan(25_000);
       expect(await heartbeat(t.db, lease, config)).toBe(true);
       const fresh = await taskRow(t, c.taskId);
       expect(must(fresh.leaseExpiresAt).getTime() - Date.now()).toBeGreaterThan(30_000);

@@ -101,8 +101,13 @@ describe("GET /api/replay in demo mode", () => {
           headers: { "x-real-ip": "9.9.9.9" },
         }),
       );
-    for (let i = 0; i < 30; i++) expect((await hit()).status).toBe(303);
-    expect((await hit()).status).toBe(429);
+    vi.useFakeTimers({ now: new Date("2026-12-24T12:00:59.900Z"), toFake: ["Date"] });
+    try {
+      for (let i = 0; i < 30; i++) expect((await hit()).status).toBe(303);
+      expect((await hit()).status).toBe(429);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("leaks nothing when the database fails", async () => {

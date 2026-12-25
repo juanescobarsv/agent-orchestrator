@@ -21,8 +21,11 @@ const req = (ip: string) =>
 beforeEach(() => {
   process.env.PUBLIC_DEMO = "1";
   resetMemoryLimitForTests();
+  // The window is a clock minute: start just before one ends, and only the test moves the clock.
+  vi.useFakeTimers({ now: new Date("2026-12-24T12:00:59.900Z"), toFake: ["Date"] });
 });
 afterEach(() => {
+  vi.useRealTimers();
   delete process.env.PUBLIC_DEMO;
   vi.restoreAllMocks();
 });
@@ -36,6 +39,8 @@ describe("demoRateLimit (memory counter)", () => {
     expect(denied?.headers.get("retry-after")).toBe("60");
     expect(await demoRateLimit(req("2.2.2.2"), "t", 3)).toBeNull();
     expect(await demoRateLimit(req("1.1.1.1"), "other", 3)).toBeNull();
+    vi.setSystemTime(new Date("2026-12-24T12:01:00Z"));
+    expect(await demoRateLimit(req("1.1.1.1"), "t", 3)).toBeNull();
   });
 
   it("does nothing when the mode is off", async () => {

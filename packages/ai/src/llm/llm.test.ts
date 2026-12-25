@@ -1,7 +1,7 @@
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
   LlmError,
@@ -50,15 +50,18 @@ describe("replayKey", () => {
 });
 
 describe("replay provider", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
   const recordings = {
     [replayKey(req())]: { text: "t", usage: usage(1), model: "sonnet", latencyMs: 60_000 },
   };
 
   it("returns without waiting at speed 0 and throws replay_miss on a miss", async () => {
     const p = createReplayProvider({ recordings, speed: 0 });
-    const started = Date.now();
+    // The clock is stopped, so any wait would hang here.
     expect((await p.complete(req())).text).toBe("t");
-    expect(Date.now() - started).toBeLessThan(1500);
+    expect(vi.getTimerCount()).toBe(0);
     await expect(p.complete(req({ system: "x" }))).rejects.toMatchObject({ code: "replay_miss" });
   }, 5000);
 
@@ -66,9 +69,13 @@ describe("replay provider", () => {
     const slow = {
       [replayKey(req())]: { text: "t", usage: usage(1), model: "sonnet", latencyMs: 400 },
     };
-    const started = Date.now();
-    await createReplayProvider({ recordings: slow, speed: 1 }).complete(req());
-    expect(Date.now() - started).toBeGreaterThanOrEqual(350);
+    const done = vi.fn();
+    const call = createReplayProvider({ recordings: slow, speed: 0.5 }).complete(req()).then(done);
+    await vi.advanceTimersByTimeAsync(199);
+    expect(done).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toHaveBeenCalledOnce();
+    await call;
   }, 5000);
 });
 
