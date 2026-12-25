@@ -3,7 +3,6 @@ import { curatedEditsFor } from "@orchestrator/ai";
 import { getCitedPassages, getEditContext, getTaskDetail } from "@orchestrator/engine";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { z } from "zod";
 import { EditDiff } from "@/components/edit/edit-diff";
 import { FindingEditor } from "@/components/edit/finding-editor";
 import { citationsOf } from "@/components/handoff/citations";
@@ -13,30 +12,16 @@ import { Panel } from "@/components/ui/panel";
 import { EmptyState } from "@/components/ui/states";
 import { AttemptStatusPill, Tag, TaskStatusPill } from "@/components/ui/status-pill";
 import { getDb } from "@/server/db";
+import { taskParamsSchema } from "@/server/task-params";
 
 export const dynamic = "force-dynamic";
-
-const paramsSchema = z.object({
-  id: z.uuid(),
-  key: z
-    .string()
-    .min(1)
-    .max(100)
-    .transform((k) => {
-      try {
-        return decodeURIComponent(k);
-      } catch {
-        return k;
-      }
-    }),
-});
 
 export default async function TaskPage({
   params,
 }: {
   params: Promise<{ id: string; key: string }>;
 }) {
-  const parsed = paramsSchema.safeParse(await params);
+  const parsed = taskParamsSchema.safeParse(await params);
   if (!parsed.success) notFound();
   const { id, key } = parsed.data;
   const db = getDb();

@@ -59,10 +59,13 @@ describe("GET /api/runs/[id]/live", () => {
     expect(state.getLiveRun).toHaveBeenCalledWith({}, ID, 0);
   });
 
-  it.each(["abc", "-1", "1.5", "1e400"])("rejects after=%s with 400", async (after) => {
-    expect((await get(ID, `?after=${after}`)).status).toBe(400);
-    expect(state.getLiveRun).not.toHaveBeenCalled();
-  });
+  it.each(["abc", "-1", "1.5", "1e400", "2147483648"])(
+    "rejects after=%s with 400",
+    async (after) => {
+      expect((await get(ID, `?after=${after}`)).status).toBe(400);
+      expect(state.getLiveRun).not.toHaveBeenCalled();
+    },
+  );
 
   it("answers a database failure with a fixed 500 body that leaks nothing", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);

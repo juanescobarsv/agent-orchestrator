@@ -22,7 +22,7 @@ vi.mock("@orchestrator/shared", async (orig) => ({
 }));
 vi.mock("@/server/db", () => ({ getDb: () => ({}) }));
 
-import { resetDemoLimitForTests } from "@/server/demo-limit";
+import { resetMemoryLimitForTests } from "@/server/memory-limit";
 import { GET, REPLAY_MESSAGE } from "./route";
 
 const RUN_A = "11111111-1111-4111-8111-111111111111";
@@ -42,7 +42,7 @@ const attempts = () => Object.values(spies).reduce((n, s) => n + s.mock.calls.le
 beforeEach(() => {
   process.env.PUBLIC_DEMO = "1";
   state.fail = false;
-  resetDemoLimitForTests();
+  resetMemoryLimitForTests();
   state.runs = [
     { id: RUN_A, scenarioId: "market-demo" },
     { id: RUN_B, scenarioId: "vendor-demo" },

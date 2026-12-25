@@ -1,28 +1,11 @@
-import { createHash } from "node:crypto";
 import { createDb, hitRateLimit, pruneRateLimit, type DbHandle } from "@orchestrator/engine";
 import { getEnv, log } from "@orchestrator/shared";
+import { clientKey, hitMemory } from "./memory-limit";
 
 export const REPLAY_PER_MINUTE = 30;
 export const LIVE_PER_MINUTE = 150;
 
-const memory = new Map<string, number>();
 let handle: DbHandle | undefined;
-
-export function clientKey(headers: Headers): string {
-  const ip =
-    headers.get("x-real-ip") ?? headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  return createHash("sha256").update(ip).digest("hex").slice(0, 32);
-}
-
-function hitMemory(key: string, bucket: string, limit: number): boolean {
-  const minute = Math.floor(Date.now() / 60_000);
-  for (const k of memory.keys()) if (!k.endsWith(`:${minute}`)) memory.delete(k);
-  const id = `${key}:${bucket}:${minute}`;
-  const hits = (memory.get(id) ?? 0) + 1;
-  if (hits > limit) return false;
-  memory.set(id, hits);
-  return true;
-}
 
 // The counter needs writes, so it uses its own connection (RATE_LIMIT_DATABASE_URL, a role that may
 // write only demo_rate_limit). Without it, or when it fails, a per-instance memory counter applies.
@@ -52,8 +35,4 @@ export async function demoRateLimit(
     { error: "rate_limited" },
     { status: 429, headers: { "retry-after": "60", "cache-control": "no-store" } },
   );
-}
-
-export function resetDemoLimitForTests(): void {
-  memory.clear();
 }
