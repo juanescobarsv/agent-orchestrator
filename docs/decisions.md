@@ -446,7 +446,7 @@ Runs made before this change keep their old hashes, including the three seeded d
 
 ## ADR-234 The worker survives a lost database connection
 
-A failed claim query ended the worker, and so did a connection dropped by Postgres, because nothing listened to the `error` event of `pg`. `createDb` now handles that event, and the poll loop logs the error and waits, doubling the poll interval up to 30 s. After 8 failures in a row, about a minute with the default interval, it lets running attempts finish and rejects, so a permanent fault such as a wrong password still ends the process. Compose restarts the worker (`restart: unless-stopped`). A test ends every connection of the database during a run and expects the run to complete. This covers the case ADR-187 left out.
+A failed claim query ended the worker, and so did a connection dropped by Postgres, because nothing listened to the `error` event of `pg`. `createDb` now handles that event and gives the pool slot back, because drizzle sends `begin` outside its `try` and never releases a connection that dies there. The poll loop logs the error and waits, doubling the poll interval up to 30 s. After 8 failures in a row, about a minute with the default interval, it lets running attempts finish and rejects, so a permanent fault such as a wrong password still ends the process. Compose restarts the worker (`restart: unless-stopped`). A test ends every connection of the database during a run and expects the run to complete. This covers the case ADR-187 left out.
 
 ## ADR-235 An edit names the version it started from
 
