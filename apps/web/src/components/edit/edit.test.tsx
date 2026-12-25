@@ -75,11 +75,13 @@ describe("FindingEditor version", () => {
     const { rerender } = render(<FindingEditor {...base} />);
     open();
     rerender(<FindingEditor {...base} version={5} />);
-    const save = () => fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
-    save();
+    // The button reads "Saving" until the transition ends.
+    const save = async () =>
+      fireEvent.click(await screen.findByRole("button", { name: "Save edit" }));
+    await save();
     await screen.findByText(/Saved v2/);
     expect(action).toHaveBeenLastCalledWith(expect.objectContaining({ baseVersion: 1 }));
-    save();
+    await save();
     await waitFor(() =>
       expect(action).toHaveBeenLastCalledWith(expect.objectContaining({ baseVersion: 2 })),
     );
