@@ -36,11 +36,13 @@ export async function applyCuratedEdit(db: Db, runId: string, template: string, 
   await pauseRun(db, runId);
   await until(async () => ((await statusOf(db, runId)) === "paused" ? true : null), "pause");
   const context = await getEditContext(db, runId, EDIT_TASK);
-  const current = context?.history.at(-1)?.payload as Finding;
+  const current = context?.history.at(-1);
+  if (!current) throw new Error(`${EDIT_TASK} has no checkpoint`);
   await editCheckpoint(db, {
     runId,
     taskKey: EDIT_TASK,
-    payload: edit.apply(current),
+    baseVersion: current.version,
+    payload: edit.apply(current.payload as Finding),
     author: "owner",
   });
   await resumeRun(db, runId);

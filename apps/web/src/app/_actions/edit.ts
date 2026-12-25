@@ -17,6 +17,7 @@ const editInputSchema = z
   .strictObject({
     runId: z.uuid(),
     taskKey: z.string().min(1).max(100),
+    baseVersion: z.int().positive(),
     curatedId: z.string().min(1).max(100).optional(),
     payloadJson: z.string().min(1).max(MAX_PAYLOAD_CHARS).optional(),
   })
@@ -39,6 +40,8 @@ const MESSAGES: Record<EditFailure, string> = {
   invalid_task: "This task has no editable checkpoint.",
   invalid_payload: "The payload does not match the schema.",
   not_found: "Run or task not found.",
+  conflict:
+    "This checkpoint changed after you opened it. Copy your changes, reload the page and edit the new version.",
   invalid_input: "The edit request is malformed or too large.",
   free_text_disabled: "Free-text edits need claude-cli.",
   unknown_curated_edit: "That curated edit is not offered for this task.",
@@ -54,7 +57,7 @@ const fail = (code: EditFailure, message = MESSAGES[code]): EditState => ({
 export async function editCheckpointAction(input: unknown): Promise<EditState> {
   const parsed = editInputSchema.safeParse(input);
   if (!parsed.success) return fail("invalid_input");
-  const { runId, taskKey, curatedId, payloadJson } = parsed.data;
+  const { runId, taskKey, baseVersion, curatedId, payloadJson } = parsed.data;
   const db = getDb();
   const ctx = await getEditContext(db, runId, taskKey);
   if (!ctx) return fail("not_found");
@@ -78,7 +81,13 @@ export async function editCheckpointAction(input: unknown): Promise<EditState> {
   }
 
   try {
-    const result = await editCheckpoint(db, { runId, taskKey, payload, author: "owner" });
+    const result = await editCheckpoint(db, {
+      runId,
+      taskKey,
+      baseVersion,
+      payload,
+      author: "owner",
+    });
     revalidatePath(`/runs/${runId}`, "layout");
     return { ok: true, version: result.version, invalidated: result.invalidated };
   } catch (error) {

@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/_actions/edit", () => ({ editCheckpointAction: vi.fn() }));
 
+import { editCheckpointAction } from "@/app/_actions/edit";
 import { diffPayloads } from "./diff";
 import { EditDiff } from "./edit-diff";
 import { FindingEditor, type EditorProps } from "./finding-editor";
@@ -23,6 +24,7 @@ const base: EditorProps = {
   runStatus: "paused",
   provider: "fake",
   payload: finding,
+  version: 1,
   curated: [],
   editsInRun: 0,
 };
@@ -63,6 +65,24 @@ describe("FindingEditor JSON mode", () => {
       "Not valid JSON.",
     );
     expect(screen.getByRole("button", { name: "Save edit" })).toBeDisabled();
+  });
+});
+
+describe("FindingEditor version", () => {
+  it("sends the version its text came from, even after the page data moved on", async () => {
+    const action = vi.mocked(editCheckpointAction);
+    action.mockResolvedValue({ ok: true, version: 2, invalidated: [] });
+    const { rerender } = render(<FindingEditor {...base} />);
+    open();
+    rerender(<FindingEditor {...base} version={5} />);
+    const save = () => fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+    save();
+    await screen.findByText(/Saved v2/);
+    expect(action).toHaveBeenLastCalledWith(expect.objectContaining({ baseVersion: 1 }));
+    save();
+    await waitFor(() =>
+      expect(action).toHaveBeenLastCalledWith(expect.objectContaining({ baseVersion: 2 })),
+    );
   });
 });
 

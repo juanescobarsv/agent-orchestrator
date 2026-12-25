@@ -78,6 +78,7 @@ export default async function TaskPage({
             runStatus={edit.run.status}
             provider={edit.run.provider}
             payload={current?.payload ?? null}
+            version={current?.version ?? 0}
             curated={curatedEditsFor(edit.run.template, key).map(({ id: cid, label }) => ({
               id: cid,
               label,

@@ -6,7 +6,14 @@ import { RunRejection } from "./errors";
 import { appendEventTx } from "./events";
 import { hashJson } from "./hash";
 
-export type EditInput = { runId: string; taskKey: string; payload: unknown; author?: string };
+export type EditInput = {
+  runId: string;
+  taskKey: string;
+  /** The checkpoint version the editor started from. */
+  baseVersion: number;
+  payload: unknown;
+  author?: string;
+};
 export type EditResult = { checkpointId: string; version: number; invalidated: string[] };
 
 const EDITABLE_ROLES: readonly string[] = ["researcher", "analyst"];
@@ -63,6 +70,12 @@ export function editCheckpoint(db: Db, input: EditInput): Promise<EditResult> {
       .from(checkpoints)
       .where(eq(checkpoints.id, task.currentCheckpointId));
     if (!current) throw new Error(`checkpoint ${task.currentCheckpointId} missing`);
+    if (current.version !== input.baseVersion) {
+      throw new RunRejection(
+        "conflict",
+        `the edit started from version ${input.baseVersion}, the current one is ${current.version}`,
+      );
+    }
     const [latest] = await tx
       .select({ version: sql<number>`max(${checkpoints.version})::int` })
       .from(checkpoints)

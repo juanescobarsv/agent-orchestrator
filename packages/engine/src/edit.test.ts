@@ -101,8 +101,8 @@ describe.skipIf(!hasDb)("editCheckpoint", () => {
     await pauseRun(t.db, scenario.run.id);
     return scenario;
   }
-  const edit = (runId: string, taskKey: string, payload: unknown, author?: string) =>
-    editCheckpoint(t.db, { runId, taskKey, payload, ...(author ? { author } : {}) });
+  const edit = (runId: string, taskKey: string, payload: unknown, baseVersion = 1) =>
+    editCheckpoint(t.db, { runId, taskKey, payload, baseVersion });
   const code = async (p: Promise<unknown>) =>
     ((await p.catch((e: unknown) => e)) as RunRejection).code;
 
@@ -181,6 +181,43 @@ describe.skipIf(!hasDb)("editCheckpoint", () => {
       .where(eq(checkpoints.taskId, idOf("r1")))
       .orderBy(asc(checkpoints.version));
     expect((latest[1]?.payload as Finding).claims[0]?.provenance).toBe("agent");
+  });
+
+  it("refuses an edit that started from an older version and keeps the first edit", async () => {
+    const { run, idOf } = await pausedWithGate(diamond);
+    const original = payloadFor("researcher", "r1") as Finding;
+    const [first] = original.claims;
+    if (!first) throw new Error("the fixture has no claim");
+    const fixed = { ...first, text: "fixed by A" };
+    const added = { ...first, id: "r1-new", text: "added by B" };
+    const latest = async () => {
+      const rows = await t.db
+        .select()
+        .from(checkpoints)
+        .where(eq(checkpoints.taskId, idOf("r1")))
+        .orderBy(asc(checkpoints.version));
+      const { claims } = rows.at(-1)?.payload as Finding;
+      return { versions: rows.length, claims: claims.map((c) => [c.text, c.provenance]) };
+    };
+
+    await edit(run.id, "r1", { ...original, claims: [fixed] }, 1);
+    const afterA = { versions: 2, claims: [["fixed by A", "owner"]] };
+    expect(await latest()).toEqual(afterA);
+
+    // B still has version 1 open, where the first claim has the agent's text.
+    expect(await code(edit(run.id, "r1", { ...original, claims: [first, added] }, 1))).toBe(
+      "conflict",
+    );
+    expect(await latest()).toEqual(afterA);
+
+    await edit(run.id, "r1", { ...original, claims: [fixed, added] }, 2);
+    expect(await latest()).toEqual({
+      versions: 3,
+      claims: [
+        ["fixed by A", "owner"],
+        ["added by B", "owner"],
+      ],
+    });
   });
 
   it("rejects an edit unless the run is paused, the task succeeded and the role editable", async () => {
