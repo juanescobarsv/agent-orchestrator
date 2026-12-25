@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { scrubErrors } from "./safe-route";
 
@@ -11,14 +12,15 @@ vi.mock("@orchestrator/shared", async (orig) => ({
   }),
 }));
 
-import { clientKey, demoRateLimit, resetDemoLimitForTests } from "./demo-limit";
+import { demoRateLimit } from "./demo-limit";
+import { clientKey, resetMemoryLimitForTests } from "./memory-limit";
 
 const req = (ip: string) =>
   new Request("https://x.test/api/replay", { headers: { "x-real-ip": ip } });
 
 beforeEach(() => {
   process.env.PUBLIC_DEMO = "1";
-  resetDemoLimitForTests();
+  resetMemoryLimitForTests();
 });
 afterEach(() => {
   delete process.env.PUBLIC_DEMO;
@@ -40,11 +42,27 @@ describe("demoRateLimit (memory counter)", () => {
     delete process.env.PUBLIC_DEMO;
     for (let i = 0; i < 10; i++) expect(await demoRateLimit(req("1.1.1.1"), "t", 1)).toBeNull();
   });
+});
 
-  it("keys on a hash, never the raw address", () => {
-    const key = clientKey(new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }));
-    expect(key).toMatch(/^[0-9a-f]{32}$/);
-    expect(key).toBe(clientKey(new Headers({ "x-real-ip": "203.0.113.7" })));
+describe("clientKey", () => {
+  const key = (ip: string, secret = "s1") => clientKey(new Headers({ "x-real-ip": ip }), secret);
+
+  it("is a keyed hash: the same address under another secret gives another key", () => {
+    expect(key("203.0.113.7")).toMatch(/^[0-9a-f]{32}$/);
+    expect(key("203.0.113.7")).toBe(
+      clientKey(new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }), "s1"),
+    );
+    expect(key("203.0.113.7", "s2")).not.toBe(key("203.0.113.7"));
+    const plain = createHash("sha256").update("203.0.113.7").digest("hex").slice(0, 32);
+    expect(key("203.0.113.7")).not.toBe(plain);
+  });
+
+  it("groups IPv6 by /64 and keeps IPv4 addresses apart", () => {
+    expect(key("2001:db8:1:2::1")).toBe(key("2001:0db8:1:2:ffff:1:2:3"));
+    expect(key("2001:db8:1:2::1")).not.toBe(key("2001:db8:1:3::1"));
+    expect(key("2001:db8::1")).toBe(key("2001:db8:0:0:9::"));
+    expect(key("::ffff:203.0.113.7")).toBe(key("203.0.113.7"));
+    expect(key("203.0.113.7")).not.toBe(key("203.0.113.8"));
   });
 });
 
