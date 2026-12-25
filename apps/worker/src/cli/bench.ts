@@ -6,6 +6,7 @@ import {
   createClaudeCliProvider,
   createExecutor,
   generateCorpus,
+  promptVersionOf,
   TEMPLATE_REGISTRY,
   withBudget,
   withFaults,
@@ -83,6 +84,7 @@ export async function benchScenario(opts: {
       await runWorker({
         pool: handle.pool,
         executor: opts.makeExecutor(scenario),
+        promptVersionOf,
         workerId: `bench-${randomUUID().slice(0, 8)}`,
         concurrency,
         signal: new AbortController().signal,

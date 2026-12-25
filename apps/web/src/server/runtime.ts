@@ -4,6 +4,7 @@ import {
   createExecutor,
   createReplayProvider,
   loadRecordings,
+  promptVersionOf,
   withBudget,
   withScenarios,
   type LlmProvider,
@@ -47,6 +48,7 @@ export async function drainRun(
     await runWorker({
       pool: getPool(),
       executor,
+      promptVersionOf,
       workerId: `drain-${randomUUID().slice(0, 8)}`,
       concurrency: getEnv().WORKER_CONCURRENCY,
       signal: stop.signal,

@@ -8,6 +8,7 @@ import {
   createReplayProvider,
   generateCorpus,
   loadRecordings,
+  promptVersionOf,
   TEMPLATE_REGISTRY,
   withScenarios,
   type CorpusTemplate,
@@ -15,6 +16,7 @@ import {
 } from "@orchestrator/ai";
 import {
   applySeededRuns,
+  auditInputHashes,
   createRun,
   getCorpusVersion,
   runWorker,
@@ -25,8 +27,10 @@ import {
   createTestDatabase,
   type TestDatabase,
 } from "@orchestrator/engine/testing";
+import { parseEnv } from "@orchestrator/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { applyCuratedEdit, statusOf } from "./curated-edit";
+import { applyCuratedEdit, statusOf, until } from "./curated-edit";
+import { runProcess } from "./runtime";
 import { SEED_SQL_PATH } from "./seed-path";
 import { hasDb, rowsOf, useTemplateDatabase } from "./testing/fixtures";
 
@@ -71,6 +75,7 @@ async function replay(
   const worker = runWorker({
     pool: t.pool,
     executor,
+    promptVersionOf,
     workerId: "replay-test",
     concurrency: 4,
     signal: new AbortController().signal,
@@ -127,6 +132,7 @@ describe.skipIf(!hasDb)("recorded scenarios", { timeout: 60_000 }, () => {
         expect(attempts?.n).toBeGreaterThan(0);
         expect(await misses(t, runId)).toEqual([]);
         expect(await checkInvariants(t.db, runId)).toEqual([]);
+        expect(await auditInputHashes(t.db, runId, promptVersionOf)).toEqual([]);
       } finally {
         await t.close();
       }
@@ -146,7 +152,50 @@ describe.skipIf(!hasDb)("recorded scenarios", { timeout: 60_000 }, () => {
         [runId],
       );
       expect(edits).toHaveLength(1);
+      expect(await auditInputHashes(t.db, runId, promptVersionOf)).toEqual([]);
     } finally {
+      await t.close();
+    }
+  });
+
+  it("passes the input hash audit when the worker process runs it", async () => {
+    const t = await seededDatabase();
+    const stop = new AbortController();
+    try {
+      const corpusVersion = await getCorpusVersion(t.db, "market-analysis");
+      if (!corpusVersion) throw new Error("corpus not seeded");
+      const { runId } = await createRun(t.db, {
+        template: "market-analysis",
+        scenarioId: "market-demo",
+        corpusVersion,
+        provider: "replay",
+        tokenBudget: RECORDED.find((s) => s.id === "market-demo")?.runTokenBudget,
+      });
+      const running = runProcess({
+        env: parseEnv({ NODE_ENV: "test", AI_PROVIDER: "replay", REPLAY_SPEED: "0" }),
+        handle: t,
+        workerId: "process-test",
+        makeExecutor: (provider) =>
+          withScenarios(createExecutor({ provider, models: { haiku: "haiku", sonnet: "sonnet" } })),
+        signal: stop.signal,
+      });
+      await until(
+        async () => ((await statusOf(t.db, runId)) === "completed" ? true : null),
+        "the run to complete",
+        50_000,
+      );
+      stop.abort();
+      await running;
+      const [stored] = await rowsOf<{ n: number }>(
+        t,
+        `select count(*)::int as n from checkpoints c join tasks k on k.id = c.task_id
+         where k.run_id = $1`,
+        [runId],
+      );
+      expect(stored?.n).toBeGreaterThan(5);
+      expect(await auditInputHashes(t.db, runId, promptVersionOf)).toEqual([]);
+    } finally {
+      stop.abort();
       await t.close();
     }
   });

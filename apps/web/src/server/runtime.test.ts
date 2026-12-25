@@ -17,7 +17,7 @@ vi.mock("@orchestrator/engine", () => ({
   createDailyGuard: () => ({}),
   getRunSnapshot: async () => (state.status ? { run: { status: state.status } } : null),
 }));
-vi.mock("@orchestrator/ai", () => ({}));
+vi.mock("@orchestrator/ai", () => ({ promptVersionOf: () => "v1" }));
 vi.mock("./db", () => ({ getDb: () => ({}), getPool: () => "pool" }));
 
 import { drainRun } from "./runtime";

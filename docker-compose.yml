@@ -38,6 +38,7 @@ services:
   worker:
     <<: *app
     command: pnpm worker
+    restart: unless-stopped
     depends_on:
       setup: { condition: service_completed_successfully }
 volumes:
