@@ -153,7 +153,7 @@ Set `PUBLIC_DEMO=1` to run the app read-only. A guard in `apps/web/src/proxy.ts`
 - Planning, critic and citation evals use one live run per held-out case; only the speedup has measured run-to-run spread.
 - The 2.0x speedup target is not reached: measured medians are 1.72x to 1.98x. Lead, analyst and synthesizer run in series, which caps the speedup: the median bound was 1.90x to 2.10x, except vendor-demo on 2026-12-24, whose wider plans allowed 2.39x to 2.69x in the runs that completed.
 - With `claude-sonnet-5-6`, large vendor runs can exceed the synthesizer's 40,000-token budget and stop (2 of 6 on 2026-12-24). Next: raise that floor and measure again.
-- Open gaps: no upper bound on usage values in the schema, and the three recorded demo runs store input hashes of an older formula, so the input-hash audit covers only runs made since 2026-12-24 (ADR-233). A researcher gets every document its objective names, but extra tag matches still stop at 40 passages; the task page lists what was left out (ADR-227). See [docs/decision-log.tsv](docs/decision-log.tsv).
+- Open gaps: no upper bound on usage values in the schema, and the three recorded demo runs store input hashes of an older formula, so the input-hash audit covers only runs made with the ADR-233 worker. A researcher gets every document its objective names, but extra tag matches still stop at 40 passages; the task page lists what was left out (ADR-227). See [docs/decision-log.tsv](docs/decision-log.tsv).
 - Next: record a real GIF and walkthrough, and build harder critic cases.
 
 ## Pull request history

@@ -442,7 +442,7 @@ Every response now carries `frame-ancestors 'none'` with `X-Frame-Options: DENY`
 ## ADR-233 The worker stores the hash the audit recomputes
 
 ADR-009 and ADR-173 say one function writes and checks `input_hash`. The worker did not use it: it stored a hash of the whole task input, with the attempt number and token budget and without the prompt version, so `auditInputHashes` failed for every task of every real run. The tests missed it because their harness wrote the hash itself. `runWorker` now requires `promptVersionOf` and stores `taskInputHash`; tests run the audit after the engine worker (with a retry, an edit and a resume), the worker process and the recorded scenarios. No replay, score or timing depends on this hash and no page shows it.
-Runs made before 2026-12-24 keep their old hashes, including the three seeded demo runs, so the audit reports them as mismatches. They were not rewritten: they are recorded data.
+Runs made before this change keep their old hashes, including the three seeded demo runs, so the audit reports them as mismatches. They were not rewritten: they are recorded data.
 
 ## ADR-234 The worker survives a lost database connection
 
