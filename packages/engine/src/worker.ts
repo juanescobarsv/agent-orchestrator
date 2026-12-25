@@ -58,11 +58,30 @@ async function buildInput(db: Db, c: ClaimedTask): Promise<TaskInput> {
   const [run] = await db.select().from(schema.runs).where(eq(schema.runs.id, c.runId));
   if (!run) throw new Error(`run ${c.runId} not found`);
   const upstream = await db
-    .select({ key: schema.tasks.key, role: schema.tasks.role, payload: schema.checkpoints.payload })
+    .select({
+      id: schema.tasks.id,
+      key: schema.tasks.key,
+      role: schema.tasks.role,
+      payload: schema.checkpoints.payload,
+    })
     .from(schema.taskDeps)
     .innerJoin(schema.tasks, eq(schema.tasks.id, schema.taskDeps.dependsOnTaskId))
     .innerJoin(schema.checkpoints, eq(schema.checkpoints.id, schema.tasks.currentCheckpointId))
     .where(and(eq(schema.taskDeps.taskId, c.taskId), eq(schema.taskDeps.runId, c.runId)));
+  const critics = upstream.filter((d) => d.role === "critic").map((d) => d.id);
+  const researchers = critics.length
+    ? await db
+        .select({ criticId: schema.taskDeps.taskId, key: schema.tasks.key })
+        .from(schema.taskDeps)
+        .innerJoin(schema.tasks, eq(schema.tasks.id, schema.taskDeps.dependsOnTaskId))
+        .where(and(inArray(schema.taskDeps.taskId, critics), eq(schema.tasks.role, "researcher")))
+    : [];
+  // The critic role reviews its first researcher in key order, the order `deps` is sent in.
+  const reviewedBy = (criticId: string) =>
+    researchers
+      .filter((r) => r.criticId === criticId)
+      .map((r) => r.key)
+      .sort((a, b) => (a < b ? -1 : 1))[0];
   return taskInputSchema.parse({
     run: {
       id: run.id,
@@ -82,6 +101,7 @@ async function buildInput(db: Db, c: ClaimedTask): Promise<TaskInput> {
         key: d.key,
         role: d.role,
         payload: handoffSchemaFor(d.role as Role).parse(d.payload),
+        ...(d.role === "critic" ? { reviews: reviewedBy(d.id) } : {}),
       }))
       .sort((a, b) => (a.key < b.key ? -1 : 1)),
     passages: [],
