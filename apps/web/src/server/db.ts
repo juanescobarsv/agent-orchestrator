@@ -1,6 +1,9 @@
 import { createDb, type DbHandle } from "@orchestrator/engine";
 import { getEnv } from "@orchestrator/shared";
 
+/** Neon suspends an idle database; the first connection waits for it to wake, which can take seconds. */
+const CONNECT_TIMEOUT_MS = 10_000;
+
 let handle: DbHandle | undefined;
 
 function getHandle(): DbHandle {
@@ -9,7 +12,7 @@ function getHandle(): DbHandle {
     if (!url) throw new Error("DATABASE_URL is not set");
     handle = createDb(url, {
       max: 10,
-      connectionTimeoutMillis: 3000,
+      connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
       readOnly: getEnv().PUBLIC_DEMO,
     });
   }
