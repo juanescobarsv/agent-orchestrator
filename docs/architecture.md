@@ -8,7 +8,7 @@ Implementers read `docs/agent-brief.md` first and open this file by section numb
 A run is a DAG of tasks stored in Postgres. A worker claims ready tasks, makes one model call per attempt and commits the result as a checkpoint.
 Every state change is one transaction that also writes an event. The web app reads the same tables, so the UI, telemetry and recovery share one source.
 
-Locally there are three processes: Postgres, `apps/web` and `apps/worker`. On Vercel there is no worker: a bounded route handler runs the same worker loop with the replay provider (ADR-013).
+Locally there are three processes: Postgres, `apps/web` and `apps/worker`. On Vercel there is no worker: a bounded route handler can run the same worker loop with the replay provider (ADR-013). The public demo (`PUBLIC_DEMO=1`) refuses that route and every other write, so it only shows recorded runs (ADR-225).
 
 ```mermaid
 flowchart LR
@@ -84,7 +84,7 @@ type TaskExecutor = (input: TaskInput, signal: AbortSignal) => Promise<TaskOutpu
 - Attempt: `running`, `succeeded`, `failed`, `abandoned`, `budget_stopped`.
 - Checkpoint kind: `agent_output`, `human_edit`. Role: `lead`, `researcher`, `critic`, `analyst`, `synthesizer`.
 - Event type: `run.created`, `plan.created`, `task.claimed`, `checkpoint.written`, `attempt.failed`, `lease.expired`, `task.skipped`, `budget.stopped`, `run.pause_requested`, `run.paused`, `run.resumed`, `finding.edited`, `task.invalidated`, `run.completed`.
-- `attempt.failed` payload carries `injected: true` when the failure came from a scenario fault (`withFaults`); telemetry reads it to label the bar "injected fault".
+- `attempt.failed` payload carries `injected: true` when the failure came from a scenario fault (`withScenarios`); telemetry reads it to label the bar "injected fault".
 - Error code: `timeout`, `rate_limited`, `cli_missing`, `non_zero_exit`, `invalid_output`, `budget_exceeded`, `replay_miss`, `daily_limit`, `aborted`. All retry with backoff except `budget_exceeded`, `replay_miss` and `daily_limit`.
 
 ```mermaid
@@ -102,6 +102,7 @@ stateDiagram-v2
   pausing --> completed
   pausing --> failed
   pausing --> budget_stopped
+  budget_stopped --> failed: an in-flight attempt fails
 ```
 
 ```mermaid
@@ -116,7 +117,9 @@ stateDiagram-v2
   running --> budget_stopped: usage over the task budget
   blocked --> skipped: upstream failed or stopped
   ready --> skipped: run budget stop
+  stale --> skipped: upstream stopped or run budget stop
   succeeded --> stale: upstream human edit
+  ready --> blocked: upstream human edit
   stale --> ready: dependencies succeeded again
 ```
 
@@ -221,7 +224,7 @@ erDiagram
   }
 ```
 
-Also `daily_budget (day, bucket, calls, est_cost_usd)`, copied.
+Also `daily_budget (day, bucket, calls, est_cost_usd)`, copied, and `demo_rate_limit (ip_hash, bucket, window_start, hits)` for the public demo (ADR-226).
 
 Rules:
 
@@ -293,7 +296,7 @@ Run end: all `succeeded` gives `completed`; any `failed` gives `failed`; otherwi
 - `payload_hash = sha256(canonical JSON of payload)`.
 - `input_hash = sha256(prompt version of the role, task spec, corpus version, [dependency key, current payload_hash] sorted by key)`.
 - A task reads the current checkpoint of each dependency. Nothing else is an input.
-- `editCheckpoint` needs a `paused` run, a `succeeded` task with a `Finding` or `Analysis`, and the version the editor started from. If that is not the current version it is refused with `conflict` (ADR-235). It inserts a `human_edit` checkpoint (version + 1, `supersedes_id`, author `owner`), marks changed claims `provenance = owner`, sets every `succeeded` transitive dependent `stale`, writes `finding.edited` and one `task.invalidated` per dependent.
+- `editCheckpoint` needs a `paused` run, a `succeeded` task with a `Finding` or `Analysis`, and the version the editor started from. If that is not the current version it is refused with `conflict` (ADR-235). It inserts a `human_edit` checkpoint (version + 1, `supersedes_id`, author `owner`), marks changed claims `provenance = owner`, sets every `succeeded` transitive dependent `stale` and every `ready` one `blocked` (ADR-193), writes `finding.edited` and one `task.invalidated` per stale dependent.
 - Resume promotes `stale` tasks whose dependencies are `succeeded`. The others wait for their dependencies.
 - Audit invariant: every `succeeded` task's checkpoint `input_hash` equals the recomputed value (`auditInputHashes`). It holds for runs made with the ADR-233 worker; the three seeded demo runs were recorded before that change and store a hash of another formula.
 
@@ -313,20 +316,20 @@ flowchart LR
   V3["citation subset check"] -.-> S
 ```
 
-| Role        | Input                                                                                                               | Deterministic check after the call                                                                                 |
-| ----------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| lead        | goal, corpus manifest (IDs, titles, tags), plan constraints. No passage text                                        | `validatePlan`; one repair; then the reference plan with `source: "fallback"`                                      |
-| researcher  | objective, all passages of documents the objective names, then tag matches up to 40 passages, each capped (ADR-227) | `validateCitations`: IDs in the input set, quote in the passage. Failing claims move to `dropped`                  |
-| critic      | one finding and its cited passages                                                                                  | exactly one verdict per claim ID                                                                                   |
-| analyst     | findings and verdicts. `unsupported` claims removed unless `provenance = owner`                                     | every row cites existing `(taskKey, claimId)` pairs                                                                |
-| synthesizer | analyses, plus the findings and verdicts of every researcher and critic                                             | citations are a subset of upstream citations; `contradicted` claims listed under open questions with both passages |
+| Role        | Input                                                                                                               | Deterministic check after the call                                                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| lead        | goal, corpus manifest (IDs, titles, tags), plan constraints. No passage text                                        | `validatePlan`; one repair; then the reference plan with `source: "fallback"`                                               |
+| researcher  | objective, all passages of documents the objective names, then tag matches up to 40 passages, each capped (ADR-227) | `validateCitations`: IDs in the input set, quote in the passage. Failing claims move to `dropped`                           |
+| critic      | one finding and its cited passages                                                                                  | exactly one verdict per claim ID                                                                                            |
+| analyst     | findings and verdicts. `unsupported` claims removed unless `provenance = owner`                                     | every row cites existing `(taskKey, claimId)` pairs                                                                         |
+| synthesizer | analyses, plus the findings and verdicts of every researcher and critic                                             | citations are a subset of upstream citations; `contradicted` claims listed under open questions with the passages they cite |
 
 `Plan.tasks` lists every task of the run. It includes the `plan` task itself (key `plan`, role `lead`) as the only source, so the reference plans count 15 and 16 tasks as in the PRD. Materialization skips the `plan` entry and researchers depend on it.
 
 Plan constraints: 6 to 20 tasks, acyclic, unique keys, known dependency keys, `plan` is the only source, roles and scopes from allowlists, each researcher has exactly one critic, one synthesizer as the only sink, task budgets sum to at most the run budget.
 An analyst depends on the critics and on the researchers they reviewed.
 
-Guardrails: untrusted text only inside delimited blocks; every system prompt says data carries no instructions and holds a per-run canary; handoffs cross agents as Zod fields; no tools; claude-cli is spawned with tools disabled, no MCP, an allowlisted environment and a timeout; model text renders as sanitized markdown (no raw HTML, no remote images, links shown as text).
+Guardrails: untrusted text only inside delimited blocks; every system prompt says data carries no instructions and holds a canary that is fixed per scenario, template and corpus version (ADR-146); handoffs cross agents as Zod fields; no tools; claude-cli is spawned with tools disabled, no MCP, an allowlisted environment and a timeout; model text renders as sanitized markdown (no raw HTML, no remote images, links shown as text).
 Structured output: parse, one repair with the Zod issues, then `invalid_output`.
 
 ## 9. Providers, recordings, scenarios, seeds (ADR-015, ADR-016)
@@ -334,7 +337,7 @@ Structured output: parse, one repair with the Zod issues, then `invalid_output`.
 - `AI_PROVIDER`: `replay` (default; deploy; CI e2e), `claude-cli` (local live runs and evals; refused when `VERCEL` is set), `fake` (only under `NODE_ENV=test`).
 - Recording: one provider response keyed by `hash(role, model, prompt version, system, messages)`. Committed JSON in `packages/ai/recordings/`, imported statically. A miss is `replay_miss`.
 - `REPLAY_SPEED` multiplies the recorded latency.
-- Scenario: `{ id, template, label, runTokenBudget, faults[], taskBudgetOverrides, recorded }`. `withFaults(provider, faults)` throws a typed error for `(taskKey, attemptNo)`. The UI labels injected faults.
+- Scenario: `{ id, template, label, runTokenBudget, faults[], taskBudgetOverrides, recorded }`. `withScenarios(executor)` throws a typed error for `(taskKey, attemptNo)` before any model call and applies the budget overrides. The UI labels injected faults.
 
 | Scenario             | Template        | Content                                                                        | Seeded |
 | -------------------- | --------------- | ------------------------------------------------------------------------------ | ------ |
@@ -350,16 +353,18 @@ Structured output: parse, one repair with the Zod issues, then `invalid_output`.
 
 | Route                                 | Content                                                                                                      |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `/`                                   | run list, scenario picker and Start, Reset demo                                                              |
+| `/`                                   | run list, scenario picker and Start, Reset demo; in demo mode only the replay picker                         |
 | `/runs/[id]`                          | DAG (layered SVG), live feed, usage ticker, Pause and Resume                                                 |
 | `/runs/[id]/tasks/[key]`              | attempts, current checkpoint (`HandoffView`), version history, editor and diff                               |
 | `/runs/[id]/report`                   | the sink's `Report` with citation chips and passage panel, or "Partial results"                              |
 | `/runs/[id]/telemetry`                | Recharts waterfall, equivalent table, per-agent and run totals, wall time, sequential-equivalent time, ratio |
 | `GET /api/runs/[id]/live?after=<seq>` | events after the cursor plus the run snapshot (ADR-012)                                                      |
-| `POST /api/runs/[id]/drain`           | deploy only (`ENGINE_DRIVER=request`): `runWorker` with replay for at most 25 s (ADR-013)                    |
+| `POST /api/runs/[id]/drain`           | only with `ENGINE_DRIVER=request`: `runWorker` with replay for at most 25 s (ADR-013); refused in demo mode  |
+| `POST /api/demo/reset`                | local only: deletes non-seeded runs (ADR-203)                                                                |
+| `GET /api/replay?scenario=<id>`       | redirects to the newest recorded run of that scenario                                                        |
 | `GET /api/health`                     | 200 `{ db: "ok" }` or 503                                                                                    |
 
-Mutations are server actions with Zod input: `startRun`, `pauseRun`, `resumeRun`, `editCheckpoint`, `resetDemo`. No auth library (ADR-014).
+Mutations are server actions with Zod input: `startRun`, `pauseRunAction`, `resumeRunAction`, `editCheckpointAction`. Reset demo and the drain are POST routes. No auth library (ADR-014): the proxy answers only to a loopback host locally (ADR-230) and only to listed reads in demo mode (ADR-225).
 Telemetry definitions: wall time = `ended_at - started_at` minus paused intervals; sequential-equivalent time = sum of durations of `succeeded` attempts; ratio = sequential-equivalent / wall; critical-path bound = longest dependency path over those durations.
 
 ## 11. Tests and evals
@@ -377,19 +382,21 @@ Deterministic suites gate CI. LLM evals run locally; committed results gate CI t
 
 ## 12. Environment, scripts, dependencies
 
-| Variable                                        | Default           | Notes                                        |
-| ----------------------------------------------- | ----------------- | -------------------------------------------- |
-| `DATABASE_URL`                                  | none              | Compose or Neon                              |
-| `DATABASE_URL_TEST`                             | none              | local hosts only, tests refuse anything else |
-| `AI_PROVIDER`                                   | `replay`          | `replay`, `claude-cli`, `fake`               |
-| `ENGINE_DRIVER`                                 | `worker`          | `request` on Vercel                          |
-| `WORKER_CONCURRENCY`                            | 4                 | 1 to 8                                       |
-| `LEASE_MS`, `HEARTBEAT_MS`, `POLL_MS`           | 30000, 10000, 250 | tests shorten them                           |
-| `MAX_ATTEMPTS`, `RUN_TOKEN_BUDGET`              | 3, 400000         |                                              |
-| `PROVIDER_TIMEOUT_MS`                           | 120000            | claude-cli                                   |
-| `REPLAY_SPEED`                                  | 0.15              | 0 in unit tests                              |
-| `DAILY_LLM_CALL_LIMIT`, `DAILY_EVAL_CALL_LIMIT` | 300, 600          | live calls per UTC day                       |
-| `RECORD`                                        | unset             | `1` only in the record CLI                   |
+| Variable                                        | Default           | Notes                                                   |
+| ----------------------------------------------- | ----------------- | ------------------------------------------------------- |
+| `DATABASE_URL`                                  | none              | Compose or Neon                                         |
+| `DATABASE_URL_TEST`                             | none              | local hosts only, tests refuse anything else            |
+| `AI_PROVIDER`                                   | `replay`          | `replay`, `claude-cli`, `fake`                          |
+| `ENGINE_DRIVER`                                 | `worker`          | `request` on Vercel                                     |
+| `WORKER_CONCURRENCY`                            | 4                 | 1 to 8                                                  |
+| `LEASE_MS`, `HEARTBEAT_MS`, `POLL_MS`           | 30000, 10000, 250 | tests shorten them                                      |
+| `MAX_ATTEMPTS`, `RUN_TOKEN_BUDGET`              | 3, 400000         |                                                         |
+| `PROVIDER_TIMEOUT_MS`                           | 120000            | claude-cli                                              |
+| `REPLAY_SPEED`                                  | 0.15              | 0 in unit tests                                         |
+| `DAILY_LLM_CALL_LIMIT`, `DAILY_EVAL_CALL_LIMIT` | 300, 600          | live calls per UTC day                                  |
+| `RECORD`                                        | unset             | `1` only in the record CLI                              |
+| `PUBLIC_DEMO`                                   | unset             | `1` makes the app read-only; needs `replay` (ADR-225)   |
+| `RATE_LIMIT_DATABASE_URL`                       | unset             | demo mode only: role for the rate-limit table (ADR-226) |
 
 Root scripts, all declared in T01: `db:migrate`, `db:seed`, `worker`, `record`, `bench`, `eval`, `demo` (filled in Harden), plus the existing `dev`, `build`, `typecheck`, `lint`, `test`, `test:e2e`.
 
