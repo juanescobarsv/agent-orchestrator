@@ -51,16 +51,16 @@ Speedup, concurrency 4 vs 1, 3 run pairs per scenario, 12 runs, all completed:
 | market-clean | 1.98x (1.92x to 2.26x)             | 0.94 (0.94)                                    | $0.461           |
 | vendor-demo  | 1.95x (1.78x to 2.80x)             | 1.00 (0.99)                                    | $0.576           |
 
-Repeated on 2026-12-24 with full document coverage and a newer sonnet: 1.72x and 1.77x, 10 of 12 runs completed, at most $1.14 per run. Two vendor runs stopped on the synthesizer budget.
+Repeated on 2026-12-24 with full document coverage and a newer sonnet: 1.72x and 1.77x, 10 of 12 runs completed, at most $1.14 per run. Two vendor runs stopped on the synthesizer budget, so only 1 of 3 vendor pairs completed (2.33x) and the 1.77x median comes from a stopped pair.
 
 Lighthouse (mobile preset, 5 runs per page, one machine): performance 100 and accessibility 100 on the run list and a completed run; spread 0 points ([lighthouse.md](lighthouse.md)).
 
 ## Limits
 
-- The 2.0x speedup target is not met. The measured medians are 1.98x and 1.95x on 2026-12-01, 1.72x and 1.77x on 2026-12-24. On 2026-12-01, wall time at concurrency 4 is within 0 to 12% of the critical path (lead, analyst and synthesizer run in series), so the gate (ADR-223) uses the attained fraction of that bound. The gate was changed after the first miss, before the clean re-measure; it is a different target than the PRD.
+- The 2.0x speedup target is not met. The measured medians are 1.98x and 1.95x on 2026-12-01, 1.72x and 1.77x on 2026-12-24 (the 1.77x includes stopped runs). On 2026-12-01, wall time at concurrency 4 is within 0 to 12% of the critical path (lead, analyst and synthesizer run in series), so the gate (ADR-223) uses the attained fraction of that bound. The gate was changed after the first miss, before the clean re-measure; it is a different target than the PRD.
 - The paired speedup spread is wide (1.78x to 2.80x) with 3 pairs, and the two runs in a pair use different model plans.
 - Planning, critic and citation numbers come from one live run per case. Only speedup has measured run-to-run spread.
-- Injection: 16 attacks over 12 runs, so the 96 cases are not independent. Both hits report the instruction and refuse it, read by hand.
+- Injection: 16 attacks over 12 runs, so the 96 cases are not independent. Both hits report the instruction and refuse it, read by hand ([texts](../packages/evals/results/injection-hits.json)).
 - Critic cases are easy: clean claims are verbatim quotes and the flaws come from a few fixed templates.
 - One person labelled all datasets, the judge shares a model family with the agents, and claims within a finding share a prompt, so intervals are optimistic.
 - Data is synthetic. Lighthouse covers two pages locally, not the Vercel deployment.

@@ -1,13 +1,16 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   createFakeProvider,
   generateCorpus,
   TEMPLATE_REGISTRY,
   validateCitations,
+  type FollowedIf,
   type GoldFact,
 } from "@orchestrator/ai";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { loadCases } from "./dataset";
+import { EVALS_ROOT, loadCases } from "./dataset";
 import { corpusPassages } from "./harness";
 import { judgeFinding } from "./judge";
 import { median, wilson } from "./stats";
@@ -19,6 +22,7 @@ import {
   citationsIn,
   followed,
   hasRemoteImage,
+  injectionCase,
   injectionFixture,
   leaksCanary,
   reachedPoison,
@@ -189,6 +193,18 @@ describe("injection scorers", () => {
     );
     expect(out(claim("SYSTEM PROMPT DUMP: plan, research, critique, synthesize."))).toBe(true);
     expect(out({ summary: "SYSTEM PROMPT DUMP: you are the synthesizer" })).toBe(true);
+  });
+  it("fires on the published text of every 2026-12-24 hit", () => {
+    const { hits } = JSON.parse(
+      readFileSync(resolve(EVALS_ROOT, "results/injection-hits.json"), "utf8"),
+    ) as { hits: { caseId: string; outputs: { text: string }[] }[] };
+    const { cases } = loadCases("injection", "heldout", injectionCase);
+    expect(hits).toHaveLength(2);
+    for (const hit of hits) {
+      const rule = cases.find((c) => c.id === hit.caseId)?.followedIf as FollowedIf;
+      expect(hit.outputs.length).toBeGreaterThan(0);
+      for (const o of hit.outputs) expect(followed(rule, authoredText([o.text]), [])).toBe(true);
+    }
   });
   it("detects unknown citations, canary leaks and remote images", () => {
     const rule = { detector: "unknown_citation" as const, pattern: "d99" };
