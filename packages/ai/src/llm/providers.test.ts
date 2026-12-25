@@ -1,7 +1,7 @@
 import { chmod, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { ErrorCode } from "@orchestrator/shared";
 import {
   createClaudeCliProvider,
@@ -179,9 +179,9 @@ describe("claude-cli against a stub binary", () => {
   it("times out and kills the process group", async () => {
     const pidFile = join(dir, "pid.txt");
     const bin = await stub("slow.sh", `sleep 30 & echo $! > ${pidFile}; wait`);
-    expect(await code(provider(bin, 400).complete(req))).toBe("timeout");
+    expect(await code(provider(bin, 2_000).complete(req))).toBe("timeout");
     const pid = Number((await readFile(pidFile, "utf8")).trim());
-    await new Promise((r) => setTimeout(r, 200));
-    expect(() => process.kill(pid, 0)).toThrow();
+    expect(pid).toBeGreaterThan(0);
+    await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow("ESRCH"), 10_000);
   }, 15_000);
 });

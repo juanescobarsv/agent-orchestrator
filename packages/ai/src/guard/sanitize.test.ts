@@ -85,9 +85,10 @@ describe("sanitizeMarkdown on pathological input", () => {
     { timeout: 15_000 },
     () => {
       const text = "![[" + "[[a]".repeat(40) + "x";
-      const start = performance.now();
+      // CPU time of this process, so a busy machine does not count against it.
+      const start = process.cpuUsage();
       sanitizeMarkdown(text);
-      expect(performance.now() - start).toBeLessThan(1_500);
+      expect(process.cpuUsage(start).user / 1_000).toBeLessThan(1_500);
     },
   );
 

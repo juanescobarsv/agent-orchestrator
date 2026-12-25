@@ -187,6 +187,7 @@ describe.skipIf(!hasDb)("commit", () => {
       });
 
       const first = await claimOne();
+      const failedAfter = Date.now();
       expect(
         await commitFailure(
           t.db,
@@ -198,7 +199,7 @@ describe.skipIf(!hasDb)("commit", () => {
       ).toBe("retry");
       const retried = await taskRow(a.id);
       expect(retried.status).toBe("ready");
-      expect(retried.runAfter.getTime()).toBeGreaterThan(Date.now() + 1_000);
+      expect(retried.runAfter.getTime()).toBeGreaterThan(failedAfter + 1_000);
       const [att] = await t.db
         .select()
         .from(attempts)
