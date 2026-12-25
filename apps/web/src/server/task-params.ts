@@ -12,5 +12,7 @@ export const taskParamsSchema = z.object({
       } catch {
         return k;
       }
-    }),
+    })
+    // Postgres text cannot hold a NUL character.
+    .refine((k) => !k.includes("\0")),
 });

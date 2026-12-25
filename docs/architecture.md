@@ -326,7 +326,7 @@ flowchart LR
 Plan constraints: 6 to 20 tasks, acyclic, unique keys, known dependency keys, `plan` is the only source, roles and scopes from allowlists, each researcher has exactly one critic, one synthesizer as the only sink, task budgets sum to at most the run budget.
 An analyst depends on the critics and on the researchers they reviewed.
 
-Guardrails: untrusted text only inside delimited blocks; every system prompt says data carries no instructions and holds a per-run canary; handoffs cross agents as Zod fields; no tools; claude-cli is spawned with tools disabled, no MCP, an allowlisted environment and a timeout; model text renders as sanitized markdown (no raw HTML, no remote images).
+Guardrails: untrusted text only inside delimited blocks; every system prompt says data carries no instructions and holds a per-run canary; handoffs cross agents as Zod fields; no tools; claude-cli is spawned with tools disabled, no MCP, an allowlisted environment and a timeout; model text renders as sanitized markdown (no raw HTML, no remote images, links shown as text).
 Structured output: parse, one repair with the Zod issues, then `invalid_output`.
 
 ## 9. Providers, recordings, scenarios, seeds (ADR-015, ADR-016)

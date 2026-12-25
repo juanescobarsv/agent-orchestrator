@@ -28,6 +28,10 @@ grant select, insert, update, delete on demo_rate_limit to demo_rl;
 
 Without it the limit falls back to a per-instance memory counter.
 
+### Firewall rule (recommended)
+
+The page limit (300 requests per minute per client) is counted in each instance's memory. For one limit across instances, add a rate limit rule in the Vercel firewall for all paths, and set a spend limit on the account.
+
 ## 2. Vercel environment (Production only)
 
 ```sh

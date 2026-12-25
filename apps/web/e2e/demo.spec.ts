@@ -72,3 +72,21 @@ test("demo mode: an unknown scenario gets the recorded-examples message, never a
   expect(body.message).toMatch(/replays recorded examples/);
   expect(await count()).toBe(before);
 });
+
+test("demo mode: one client gets 429 after the page limit, another client is still served", async ({
+  request,
+}) => {
+  const visit = (ip: string) =>
+    request.get(`${stack.origin}/api/health`, { headers: { "x-real-ip": ip } });
+  const statuses: number[] = [];
+  for (let i = 0; i < 13; i++)
+    statuses.push(
+      ...(await Promise.all(Array.from({ length: 50 }, () => visit("203.0.113.9")))).map((r) =>
+        r.status(),
+      ),
+    );
+  // 650 requests cross at most one minute boundary, so at least 50 are over the limit of 300.
+  expect(statuses.filter((s) => s === 200).length).toBeGreaterThanOrEqual(300);
+  expect(statuses.filter((s) => s === 429).length).toBeGreaterThanOrEqual(50);
+  expect((await visit("203.0.113.10")).status()).toBe(200);
+});

@@ -6,7 +6,8 @@ import { scrubErrors } from "@/server/safe-route";
 
 export const dynamic = "force-dynamic";
 
-const afterSchema = z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+// The event sequence column is a 32-bit integer.
+const afterSchema = z.coerce.number().int().min(0).max(2_147_483_647);
 
 export const GET = scrubErrors(async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
   const limited = await demoRateLimit(req, "live", LIVE_PER_MINUTE);

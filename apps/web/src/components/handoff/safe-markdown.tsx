@@ -11,6 +11,14 @@ function trySanitize(text: string): string | null {
   }
 }
 
+function hostOf(href: string | undefined): string | null {
+  try {
+    return new URL(href ?? "").host || null;
+  } catch {
+    return null;
+  }
+}
+
 export function SafeMarkdown({ text }: { text: string }) {
   const truncated = text.length > MAX_MARKDOWN_CHARS;
   const capped = truncated ? text.slice(0, MAX_MARKDOWN_CHARS) : text;
@@ -24,11 +32,16 @@ export function SafeMarkdown({ text }: { text: string }) {
           skipHtml
           components={{
             img: () => null,
-            a: ({ href, children }) => (
-              <a href={href} rel="noopener noreferrer nofollow" className="text-accent underline">
-                {children}
-              </a>
-            ),
+            // The corpus has no web addresses, so a link in model text is never one to follow.
+            a: ({ href, children }) => {
+              const host = hostOf(href);
+              return (
+                <>
+                  {children}
+                  {host ? ` (${host})` : null}
+                </>
+              );
+            },
           }}
         >
           {clean}

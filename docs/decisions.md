@@ -425,3 +425,16 @@ The re-measure also misses the speedup gate on vendor-demo: 2 of 6 runs stopped 
 ## ADR-229 A critic's verdicts are tied to its researcher by key
 
 Analysts and synthesizers paired verdicts with findings by comparing claim id sets. Researchers all number their claims c1, c2 and so on, so when a plan gave an analyst two findings but only one of their critics, the verdicts could land on the wrong researcher's claims. The engine now sends `reviews`, the researcher each critic depends on, and only that pair is matched. A finding whose critic is not among the task's dependencies has no verdict, so its agent claims are left out. Recorded runs were not affected: every analyst and synthesizer in them has each researcher together with its critic, and all recordings replay with no miss, so their prompts did not change. The databases of the 2026-12-01 and 2026-12-24 bench runs were not kept, so those runs cannot be checked. Not done: rejecting such a plan in the lead's validation, because that changes what the decomposition eval measured.
+
+## ADR-230 The local app answers only to a loopback host name
+
+The local app has no login, and an Origin check that compares with Host is only as good as Host. ADR-203 checked for a loopback Host on the reset route alone. The proxy now does it for every page, route and server action when `PUBLIC_DEMO` is off and `VERCEL` is unset, and answers 403 `{"error":"forbidden_host"}` otherwise. It reads `Host` and ignores `x-forwarded-host`. The proxy matcher now skips only `/_next/static/`. Consequence: a local instance opened through a LAN name or a tunnel is refused; there is no opt-out, because the app is not safe to expose without the demo mode.
+
+## ADR-231 Demo pages are limited in the proxy, in memory
+
+Only the replay and live routes had a limit; pages run several queries each. In demo mode the proxy now allows one client 300 page requests per minute across all pages, then answers 429. Opening the run list, a run and its report made 32 requests besides static files in a browser on 2026-12-24, most of them link prefetches. The count is kept in the memory of each instance: ADR-226 rejected a database pool in the proxy, and that still holds. So the limit is per instance, not global; a Vercel firewall rule is the way to get a global one (`docs/publish-demo.md`).
+Client keys are now an HMAC instead of a plain SHA-256 (keyed by `RATE_LIMIT_DATABASE_URL` for stored rows, a secret all instances share, and by a random per-process key in memory). IPv6 clients are grouped by /64, and each new instance prunes old rows once.
+
+## ADR-232 Response headers, and links in model text
+
+Every response now carries `frame-ancestors 'none'` with `X-Frame-Options: DENY`, `nosniff`, a referrer policy and limits on `base-uri`, `form-action` and `object-src`. There is no `script-src`: Next.js and the theme script are inline and would need a nonce. A link in model text is shown as its text and host, not as a link, because the synthetic corpus has no web addresses. GitHub Actions are pinned to commits and CI has a read-only token.
