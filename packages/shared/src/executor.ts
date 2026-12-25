@@ -33,7 +33,13 @@ export const taskInputSchema = z.strictObject({
     attemptNo: z.number().int().positive(),
   }),
   deps: z.array(
-    z.strictObject({ key: z.string().min(1), role: z.enum(ROLES), payload: z.unknown() }),
+    z.strictObject({
+      key: z.string().min(1),
+      role: z.enum(ROLES),
+      payload: z.unknown(),
+      /** Critics only: the researcher whose claims the verdicts judge. */
+      reviews: z.string().min(1).optional(),
+    }),
   ),
   passages: z.array(passageSchema),
 });

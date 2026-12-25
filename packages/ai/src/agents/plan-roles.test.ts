@@ -221,6 +221,7 @@ const analystDeps = (): TaskInput["deps"] => [
   {
     key: "critic-1",
     role: "critic",
+    reviews: "research-1",
     payload: verdictsFor({ c1: "supported", c2: "unsupported", c3: "contradicted" }),
   },
   { key: "research-1", role: "researcher", payload: finding(["c1", "c2", "c3"]) },
@@ -239,7 +240,12 @@ describe("analyst", () => {
     const deps = [
       ...analystDeps(),
       { key: "research-2", role: "researcher" as const, payload: owner },
-      { key: "critic-2", role: "critic" as const, payload: verdictsFor({ c4: "unsupported" }) },
+      {
+        key: "critic-2",
+        role: "critic" as const,
+        reviews: "research-2",
+        payload: verdictsFor({ c4: "unsupported" }),
+      },
     ];
     const provider = createFakeProvider([
       ok({ rows: [{ text: "r", cites: [{ taskKey: "research-1", claimId: "c1" }] }] }),
@@ -283,7 +289,7 @@ describe("analyst", () => {
     );
     const deps: TaskInput["deps"] = [
       { key: "research-1", role: "researcher", payload: many },
-      { key: "critic-1", role: "critic", payload: critic },
+      { key: "critic-1", role: "critic", reviews: "research-1", payload: critic },
     ];
     const provider = createFakeProvider([
       ok({ rows: [{ text: "r", cites: [{ taskKey: "research-1", claimId: "m0" }] }] }),
@@ -306,6 +312,27 @@ describe("analyst", () => {
     ).rejects.toMatchObject({ code: "invalid_output" });
   });
 
+  it("never applies one researcher's verdicts to another researcher with the same claim ids", async () => {
+    const deps: TaskInput["deps"] = [
+      {
+        key: "critic-2",
+        role: "critic",
+        reviews: "research-2",
+        payload: verdictsFor({ c1: "supported", c2: "contradicted" }),
+      },
+      { key: "research-1", role: "researcher", payload: finding(["c1", "c2"]) },
+      { key: "research-2", role: "researcher", payload: finding(["c1", "c2"]) },
+    ];
+    const provider = createFakeProvider([
+      ok({ rows: [{ text: "r", cites: [{ taskKey: "research-2", claimId: "c1" }] }] }),
+    ]);
+    await createExecutor({ provider, models })(analystInput(deps), signal());
+    const user = userOf(provider.requests[0]);
+    expect(user).toContain("taskKey=research-2 claimId=c1 verdict=supported");
+    expect(user).toContain("taskKey=research-2 claimId=c2 verdict=contradicted");
+    expect(user).not.toContain("taskKey=research-1");
+  });
+
   it("matches a critic to a researcher only when the claim id sets are equal", async () => {
     const superset = verdictsFor({
       c1: "supported",
@@ -315,7 +342,7 @@ describe("analyst", () => {
     });
     const deps: TaskInput["deps"] = [
       { key: "research-1", role: "researcher", payload: finding(["c1", "c2", "c3"]) },
-      { key: "critic-1", role: "critic", payload: superset },
+      { key: "critic-1", role: "critic", reviews: "research-1", payload: superset },
     ];
     const provider = createFakeProvider([]);
     await expect(
@@ -364,7 +391,7 @@ const synthDeps = (extra: Finding["claims"] = []): TaskInput["deps"] => {
   };
   return [
     { key: "analysis-1", role: "analyst", payload: analysis },
-    { key: "critic-1", role: "critic", payload: verdicts },
+    { key: "critic-1", role: "critic", reviews: "research-1", payload: verdicts },
     { key: "research-1", role: "researcher", payload: findings },
   ];
 };
