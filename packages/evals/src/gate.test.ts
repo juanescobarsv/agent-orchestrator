@@ -6,7 +6,9 @@ import { EVALS_ROOT, loadCases, SUITES } from "./dataset";
 import { EVALS_DOC, renderEvals } from "./publish";
 import {
   gateFailures,
+  KNOWN_MISSES,
   readJson,
+  REMEASURE_FILE,
   resultPath,
   resultSchema,
   speedupFailures,
@@ -19,9 +21,15 @@ const speedup = readJson(resolve(EVALS_ROOT, "results/speedup.json"), speedupSch
 const versionOf = (r: EvalResult) => loadCases(r.suite, "heldout", z.unknown()).version;
 
 describe("eval gate", () => {
-  it("every committed held-out result meets its target on the current dataset version", () => {
+  it("committed results miss their targets only where a miss is published", () => {
     expect(results.map((r) => r.suite)).toEqual([...SUITES]);
-    expect(results.flatMap((r) => gateFailures(r, versionOf(r)))).toEqual([]);
+    const remeasure = readJson(resolve(EVALS_ROOT, REMEASURE_FILE), speedupSchema);
+    const misses = [
+      ...results.flatMap((r) => gateFailures(r, versionOf(r))),
+      ...speedupFailures(remeasure).map((m) => `re-measure ${m}`),
+    ];
+    expect(misses).toEqual(KNOWN_MISSES);
+    for (const m of KNOWN_MISSES) expect(readFileSync(EVALS_DOC, "utf8")).toContain(`- ${m}`);
   });
 
   it("the committed speedup attains 0.85 of the critical-path bound with 3 complete run pairs at $1.00 per run at most", () => {

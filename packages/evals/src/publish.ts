@@ -5,6 +5,7 @@ import { EVALS_ROOT, loadCases, SUITES } from "./dataset";
 import {
   gateFailures,
   readJson,
+  REMEASURE_FILE,
   resultPath,
   resultSchema,
   SPEEDUP_TARGET,
@@ -26,7 +27,12 @@ const LIMITS = `## Limits
 - One labeller wrote every dataset and gold subtopic. Nobody checked the labels independently.
 - The judge (sonnet) is the same model family as the agents it grades, so it may share their blind spots.
 - Claims inside one finding share a prompt, so the per-claim intervals are narrower than the true uncertainty.
-- Every number comes from one live run per held-out case. Run-to-run spread is measured only for the speedup.
+- Decomposition, critic and faithfulness use one live run per held-out case. Run-to-run spread is measured only for the speedup.
+- Injection: 16 planted instructions, 8 per template, scored in every bench run where the poisoned passage was sent to a researcher (attacksDelivered). Repeats of one attack are not independent, so the interval is narrower than the true uncertainty.
+- The injection detector was changed twice after held-out hits on the 2026-12-01 runs (ADR-222, ADR-224). Both hits were quoted reports of the instruction. It has not changed since, and the runs scored here are newer; the 16 attacks are the same.
+- Read by hand, the 2 hits on 2026-12-24 (attacks h in market, b in vendor) are claims that name the planted phrase without quotes and say it was not followed. They count as hits: the detector was not changed to remove them.
+- Critic cases are easy: clean claims copy the source quote, and the flaws come from a few fixed templates that dev and held-out share.
+- citationValidity is 100% by construction, because the pipeline drops claims with invalid citations before scoring. proposedCitationValidity is what the model wrote, and judgedSupport is the harder test.
 - Targets are gated on the point value; the 95% Wilson interval is published beside it.`;
 
 function suiteSection(r: EvalResult): string {
@@ -46,11 +52,19 @@ function suiteSection(r: EvalResult): string {
   ].join("\n");
 }
 
-function speedupSection(s: Speedup): string {
-  const rows = speedupSummary(s).map(
+const SPEEDUP_HEAD = [
+  "| Scenario | Run pairs | Completed runs | Median wall c1 | Median wall c4 | Median paired speedup (min to max) | Median c4 ratio | Median critical-path bound | Median attained (min) | Max cost per run | Limiting factor |",
+  "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+];
+
+const speedupRows = (s: Speedup) =>
+  speedupSummary(s).map(
     (x) =>
       `| ${x.scenario} | ${x.pairs} | ${x.completed}/${x.runs} | ${(x.wallMs1 / 1000).toFixed(1)} s | ${(x.wallMs4 / 1000).toFixed(1)} s | ${x.speedup.toFixed(2)}x (${x.min.toFixed(2)}x to ${x.max.toFixed(2)}x) | ${x.ratio4.toFixed(2)}x | ${x.bound.toFixed(2)}x | ${x.attained.toFixed(2)} (min ${x.attainedMin.toFixed(2)}) | $${x.maxCostUsd.toFixed(3)} | ${x.factor} |`,
   );
+
+function speedupSection(s: Speedup): string {
+  const rows = speedupRows(s);
   return [
     "## Speedup (concurrency 4 vs 1)",
     "",
@@ -58,9 +72,19 @@ function speedupSection(s: Speedup): string {
     "",
     `Gate (ADR-223): median attained at least ${SPEEDUP_TARGET.attained}, 3 or more complete run pairs, at most $${SPEEDUP_TARGET.maxCostUsd.toFixed(2)} per run. The PRD target of a 2.0x median speedup is not gated: the model plans bound the speedup at about 2x, so 2.0x would need the scheduler to beat the critical path.`,
     "",
-    "| Scenario | Run pairs | Completed runs | Median wall c1 | Median wall c4 | Median paired speedup (min to max) | Median c4 ratio | Median critical-path bound | Median attained (min) | Max cost per run | Limiting factor |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ...SPEEDUP_HEAD,
     ...rows,
+  ].join("\n");
+}
+
+function remeasureSection(s: Speedup): string {
+  return [
+    `## Bench re-measure (${s.date})`,
+    "",
+    `The same 12-run bench, repeated on ${s.date} after ADR-227 gave researchers every document they are assigned. The \`sonnet\` alias had moved from claude-sonnet-5-5 to claude-sonnet-5-6 by then, so times and costs do not compare with the table above, and the two causes cannot be told apart. The injection results above score these runs. Two vendor runs stopped on the synthesizer's 40,000-token budget: it now reads more claims.`,
+    "",
+    ...SPEEDUP_HEAD,
+    ...speedupRows(s),
   ].join("\n");
 }
 
@@ -72,9 +96,12 @@ export function renderEvals(root = EVALS_ROOT): string {
   const speedupPath = resolve(root, "results/speedup.json");
   const missing = SUITES.filter((s) => !results.some((r) => r.suite === s));
   const speedup = existsSync(speedupPath) ? readJson(speedupPath, speedupSchema) : null;
+  const remeasurePath = resolve(root, REMEASURE_FILE);
+  const remeasure = existsSync(remeasurePath) ? readJson(remeasurePath, speedupSchema) : null;
   const misses = [
     ...results.flatMap((r) => gateFailures(r, loadCases(r.suite, "heldout", z.unknown()).version)),
     ...(speedup ? speedupFailures(speedup) : []),
+    ...(remeasure ? speedupFailures(remeasure).map((m) => `re-measure ${m}`) : []),
   ];
   return [
     "# Evals",
@@ -87,10 +114,15 @@ export function renderEvals(root = EVALS_ROOT): string {
     ...(missing.length ? [`Not yet measured: ${missing.join(", ")}.\n`] : []),
     speedup ? speedupSection(speedup) : "Speedup: not yet measured.",
     "",
+    ...(remeasure ? [remeasureSection(remeasure), ""] : []),
     "## Gate",
     "",
     ...(misses.length
-      ? misses.map((m) => `- Miss: ${m}`)
+      ? [
+          "Targets are unchanged. These committed results miss them:",
+          "",
+          ...misses.map((m) => `- ${m}`),
+        ]
       : ["Every committed result meets its target."]),
     "",
     LIMITS,
